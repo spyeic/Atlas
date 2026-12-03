@@ -1,0 +1,461 @@
+/* ==========================================================================
+   Milemark — a field journal beside the map.
+   The map is the ground; the journal is a quiet reading sheet beside it.
+   One accent: the blue of the route line, which threads the map, the stop
+   timeline, the selected day and the links. Newsreader for reading and
+   titles, Cabin for the interface, Plex Mono only for coordinates.
+   The sheet is natural paper: an unbleached, faintly warm off-white a step
+   below the map's land (same hue family, a touch more colour), so the map
+   stays the lit ground and the journal reads without glare. The ink stays
+   blue-black, the colour of the route's own pen. A faint grain gives the
+   paper tooth; controls on it are a lighter leaf of the same paper, never
+   pure white.
+   ========================================================================== */
+
+@font-face {
+  font-family: 'Newsreader';
+  src: url('./ui/fonts/newsreader-roman.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Newsreader';
+  src: url('./ui/fonts/newsreader-italic.woff2') format('woff2');
+  font-weight: 300 700;
+  font-style: italic;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Cabin';
+  src: url('./ui/fonts/cabin-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-stretch: 75% 100%;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  src: url('./ui/fonts/plexmono-400.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+:root {
+  color-scheme: light;
+  /* Ground and ink. Paper neutrals share one warm hue (OKLCH h≈85) and step down in lightness:
+     raised .98, sheet .94, tint .92, line .88, line-strong .78. Ink is 13.8:1 on the sheet,
+     secondary ink 8.1:1 (7.5:1 on the tint). The ink is unchanged because map pins share it. */
+  --sheet: #f0ece4;
+  --raised: #faf8f3;
+  --ink: #17212b;
+  --ink-2: #3e464f;
+  --line: #ded8cd;
+  --line-strong: #beb6a9;
+  --tint: #e8e3d9;
+  /* Paper tooth: mid-grey noise that soft-light blends into the sheet, so the average tone is unchanged. */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g' color-interpolation-filters='sRGB'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='.6' intercept='.2'/%3E%3CfeFuncG type='linear' slope='.6' intercept='.2'/%3E%3CfeFuncB type='linear' slope='.6' intercept='.2'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  /* The route: graphics use the map's line colour (3.3:1 on the sheet, 3.1:1 on the tint), text uses the deeper shade (5:1) */
+  --route: #0a7cff;
+  --accent: #0b5fd0; /* overridden from brand.ts */
+  --wash: #dde9fa;
+
+  --serif: 'Newsreader', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', serif;
+  --sans: 'Cabin', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --mono: 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace;
+
+  --pad: 2rem;
+  --sheet-w: minmax(26rem, 31rem);
+  --map-h: 100dvh;
+  --radius: 6px;
+  --target: 40px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (pointer: coarse) { :root { --target: 44px; } }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--sheet);
+  color: var(--ink);
+  font: 400 1.0625rem/1.6 var(--serif);
+  font-optical-sizing: auto;
+  -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word;
+}
+h1, h2, h3, h4 { text-wrap: balance; }
+p, li, dd { text-wrap: pretty; }
+a { color: var(--accent); text-underline-offset: 0.2em; }
+img { max-width: 100%; display: block; }
+button { font: inherit; color: inherit; }
+code { font-family: var(--mono); font-size: 0.85em; background: var(--tint); padding: 0.05em 0.3em; border-radius: 3px; }
+::selection { background: var(--wash); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 2px; }
+[tabindex='-1']:focus { outline: none; }
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.sr-only {
+  position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0;
+  overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.skip-link {
+  position: fixed; z-index: 1000; top: 0.75rem; left: 0.75rem; min-block-size: var(--target);
+  padding: 0 1rem; border: 1px solid var(--ink); border-radius: 999px; background: var(--raised);
+  font: 600 0.875rem/1 var(--sans); cursor: pointer; translate: 0 -200%;
+}
+.skip-link:focus-visible { translate: 0 0; }
+
+/* --------------------------------------------------------------------------
+   Page: the reading sheet beside a map that fills the rest of the screen
+   -------------------------------------------------------------------------- */
+
+.atlas {
+  display: grid;
+  grid-template-columns: var(--sheet-w) minmax(0, 1fr);
+  grid-template-rows: auto 1fr auto;
+  grid-template-areas: 'head map' 'main map' 'foot map';
+  min-height: 100vh;
+  min-height: 100dvh;
+  background-color: var(--sheet);
+}
+/* Without blending, the grain would paint as flat grey, so it only appears where soft-light is supported. */
+@supports (background-blend-mode: soft-light) {
+  .atlas { background-image: var(--paper-grain); background-blend-mode: soft-light; }
+}
+@media (prefers-contrast: more) { .atlas { background-image: none; } }
+.masthead { grid-area: head; }
+.sheet { grid-area: main; padding: 0 var(--pad) 3rem; min-width: 0; }
+.colophon { grid-area: foot; }
+.masthead, .sheet, .colophon { border-right: 1px solid var(--line); }
+
+.mapframe {
+  grid-area: map; position: sticky; top: 0; align-self: start; height: var(--map-h);
+  view-transition-name: mapframe;
+}
+.mapframe__canvas { position: absolute; inset: 0; overflow: hidden; background: #f4f2ed; }
+.mapframe__canvas > * { position: absolute; inset: 0; }
+/* Opening: a brisk descent from orbit onto the atlas, inside the map frame on the index only.
+   AtlasOpening places the frame over the map and runs the 2 s timeline with the Web Animations
+   API; with reduced motion it never renders. Night sky, the globe with routes in route blue, a pale
+   haze for the atmosphere, then a cloud deck that parts over the routes. */
+.atlas-opening { display: none; }
+
+@media screen and (prefers-reduced-motion: no-preference) {
+  .atlas-opening {
+    position: fixed; z-index: 900; display: block; overflow: hidden; contain: strict;
+    pointer-events: none; isolation: isolate;
+  }
+  .opening-space, .opening-haze, .opening-clouds { position: absolute; inset: 0; }
+  .opening-space {
+    background:
+      radial-gradient(1px 1px at 18% 24%, #a6c1d8 55%, transparent) 0 0 / 211px 263px,
+      radial-gradient(1px 1px at 73% 61%, #6d869e 50%, transparent) 0 0 / 337px 191px,
+      radial-gradient(circle at var(--x) var(--y), #13273c, #08121e 45%, #03070d);
+  }
+  .opening-globe { position: absolute; opacity: 0; }
+  .opening-globe > * { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .opening-haze { opacity: 0; background: radial-gradient(circle at var(--x) var(--y), #f4f2ed, #e4eef6 55%, #cddff0); }
+  .opening-clouds { transform-origin: var(--x) var(--y); }
+  .opening-cloud { position: absolute; top: -25%; width: auto; height: 150%; max-width: none; opacity: 0; }
+  .opening-cloud--west { right: calc(100% - var(--x) - 20%); }
+  .opening-cloud--east { left: calc(var(--x) - 20%); }
+}
+
+.mapframe__caption {
+  position: absolute; z-index: 2; top: 12px; left: 12px; display: flex; align-items: center; gap: 0.75rem;
+  max-inline-size: calc(100% - 96px); margin: 0; padding: 0.45rem 0.85rem; border-radius: 999px;
+  background: #fff; box-shadow: 0 1px 2px #17212b1f, 0 2px 10px #17212b14; pointer-events: none;
+  font: 600 0.8125rem/1.2 var(--sans); color: var(--ink); white-space: nowrap; overflow: hidden;
+}
+.mapframe__caption > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.mapframe__hover { display: inline-flex; align-items: center; gap: 0.45rem; color: var(--accent); }
+.mapframe__hover::before { content: ''; inline-size: 1.1rem; block-size: 3px; border-radius: 2px; background: var(--route); }
+
+/* --------------------------------------------------------------------------
+   Masthead
+   -------------------------------------------------------------------------- */
+
+.masthead { padding: 1.1rem var(--pad) 0; }
+.masthead__bar { display: flex; align-items: center; gap: 0.75rem 1rem; min-block-size: var(--target); }
+.masthead__mark { margin: 0; font: 600 1.6rem/1 var(--serif); letter-spacing: -0.01em; }
+.wordmark { color: var(--ink); text-decoration: none; }
+.wordmark:hover { color: var(--accent); }
+.masthead__edition { display: flex; flex-wrap: wrap; gap: 0 0.6rem; margin: 0.15rem 0 0; font: 0.8125rem/1.3 var(--sans); color: var(--ink-2); }
+.language-switch {
+  margin-inline-start: auto; flex: none; min-block-size: var(--target); padding: 0 1rem;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--raised); color: var(--ink);
+  font: 600 0.875rem/1 var(--sans); cursor: pointer;
+}
+.language-switch:hover { border-color: var(--ink); }
+.masthead__tagline { margin: 2.25rem 0 0; font: 500 2.1rem/1.15 var(--serif); letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
+.demo-banner { display: flex; align-items: baseline; gap: 0.6rem; margin: 0.9rem 0 0; font: 0.875rem/1.45 var(--sans); color: var(--ink-2); }
+.stamp, .tag {
+  display: inline-block; flex: none; padding: 0.05rem 0.4rem; border: 1px solid var(--line-strong); border-radius: 4px;
+  font: 600 0.75rem/1.35 var(--sans); color: var(--ink-2); white-space: nowrap;
+}
+.masthead[data-compact] { padding-bottom: 0.25rem; }
+
+/* --------------------------------------------------------------------------
+   Shared pieces
+   -------------------------------------------------------------------------- */
+
+.section-heading {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1rem;
+  margin: 2.75rem 0 1.25rem; padding-top: 0.9rem; border-top: 1px solid var(--line);
+  font: 500 1.5rem/1.2 var(--serif); letter-spacing: -0.01em; color: var(--ink);
+}
+.section-heading__aside { font: 400 0.875rem/1.3 var(--sans); letter-spacing: 0; color: var(--ink-2); }
+a.section-heading__aside { color: var(--accent); }
+.notice { margin: 1.5rem 0 0; padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--wash); font: 0.9375rem/1.45 var(--sans); }
+.empty { padding: 1.5rem 0; color: var(--ink-2); }
+.empty__title { margin: 0; font: 500 1.4rem/1.25 var(--serif); color: var(--ink); }
+
+.figure { margin: 0; }
+.figure__frame { display: block; overflow: hidden; border-radius: var(--radius); background: var(--tint); }
+.figure__frame img { inline-size: 100%; aspect-ratio: var(--ratio, 3 / 2); object-fit: cover; }
+.figure__button { inline-size: 100%; padding: 0; border: 0; cursor: zoom-in; }
+.figure figcaption { margin-top: 0.4rem; font: 0.8rem/1.4 var(--sans); color: var(--ink-2); }
+.figure__missing { display: grid; place-items: center; aspect-ratio: var(--ratio, 3 / 2); font: 0.875rem/1.3 var(--sans); color: var(--ink-2); }
+
+/* --------------------------------------------------------------------------
+   Index: the journeys, photograph first
+   -------------------------------------------------------------------------- */
+
+.index__intro { margin: 1rem 0 0; max-inline-size: 32em; font-size: 1.125rem; line-height: 1.55; color: var(--ink-2); }
+.index__totals { margin: 0.75rem 0 0; font: 0.9375rem/1.4 var(--sans); color: var(--ink-2); }
+.journeys { display: grid; gap: 2.5rem; margin: 0; padding: 0; list-style: none; }
+.journey__card { position: relative; display: grid; gap: 0.2rem; }
+.journey__photo { display: block; inline-size: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius); background: var(--tint); }
+.journey__glyph { display: grid; place-items: center; background: linear-gradient(160deg, var(--raised), var(--tint)); }
+.journey__glyph svg { inline-size: 62%; block-size: auto; }
+/* Map covers: a plate of the trip's own map, drawn edge to edge by the map module (svg or canvas).
+   It stays inside the sheet's gutter so it never butts against the live map. A hairline drawn
+   over the plate keeps its pale land from bleeding into the paper; the tint shows while it loads. */
+.journey__map-cover { position: relative; overflow: hidden; }
+.journey__map-cover > :is(svg, canvas) { position: absolute; inset: 0; display: block; inline-size: 100%; block-size: 100%; max-inline-size: none; }
+.journey__map-cover::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 14%, transparent);
+}
+.journey__region { margin: 0.8rem 0 0; font: 0.875rem/1.3 var(--sans); color: var(--ink-2); }
+.journey__title { margin: 0; font: 500 1.42rem/1.15 var(--serif); letter-spacing: -0.01em; }
+.journey__link { color: var(--ink); text-decoration: none; }
+.journey__link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: var(--radius); }
+.journey__link:focus-visible { outline: none; }
+.journey__card:has(.journey__link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 6px; border-radius: 8px; }
+.journey__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.15rem 1rem; margin: 0.25rem 0 0; font: 0.875rem/1.4 var(--sans); color: var(--ink-2); }
+.journey__meta > span { white-space: nowrap; }
+.journey__lede { margin: 0.45rem 0 0; font-size: 1rem; line-height: 1.5; color: var(--ink-2); max-inline-size: 34em; }
+/* Hover or focus here, or on the map's pill, rings the photograph in the route's blue. */
+.journey[data-active] .journey__photo { outline: 3px solid var(--route); outline-offset: 3px; }
+.journey[data-active] .journey__link, .journey__card:hover .journey__link { text-decoration: underline 2px var(--route); text-underline-offset: 0.18em; }
+
+/* --------------------------------------------------------------------------
+   Journey
+   -------------------------------------------------------------------------- */
+
+.trip__crumbs { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 0.25rem; font: 0.8125rem/1.3 var(--sans); color: var(--ink-2); }
+.back-link { display: inline-flex; align-items: center; gap: 0.4rem; min-block-size: var(--target); font: 600 0.9375rem/1 var(--sans); color: var(--accent); text-decoration: none; }
+.back-link:hover { text-decoration: underline; }
+.trip__cover { margin: 0.25rem calc(-1 * var(--pad)) 0; }
+.trip__cover .figure__frame { border-radius: 0; }
+.trip__cover figcaption { padding-inline: var(--pad); }
+.trip__head { padding-top: 1.5rem; }
+.trip__region { margin: 0; font: 0.9375rem/1.3 var(--sans); color: var(--ink-2); }
+.trip__title { margin: 0.2rem 0 0; font: 500 clamp(2.4rem, 1.6rem + 1.6vw, 3.1rem)/1.04 var(--serif); letter-spacing: -0.02em; }
+.demo-banner--inline { margin-top: 0.75rem; }
+.facts { display: flex; flex-wrap: wrap; gap: 1rem 2rem; margin: 1.5rem 0 0; }
+.facts > div:not(.facts__wide) dd { white-space: nowrap; }
+.facts dt { font: 0.8125rem/1.3 var(--sans); color: var(--ink-2); }
+.facts dd { margin: 0.2rem 0 0; font-size: 1.05rem; line-height: 1.35; }
+.facts__wide { flex-basis: 100%; }
+.facts__note { display: block; margin-top: 0.1rem; font-size: 0.95rem; color: var(--ink-2); }
+.trip__lede { margin: 1.5rem 0 0; font-size: 1.1875rem; line-height: 1.55; max-inline-size: 32em; }
+
+/* Day chips stay in reach while reading. */
+.daystrip {
+  position: sticky; top: 0; z-index: 5; margin: 2rem calc(-1 * var(--pad)) 0; padding: 0.6rem var(--pad);
+  background: var(--sheet); border-bottom: 1px solid var(--line);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .daystrip { background: color-mix(in oklab, var(--sheet) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+}
+.daystrip ol { display: flex; gap: 0.5rem; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
+.daystrip li { flex: none; scroll-snap-align: start; }
+.daystrip a {
+  display: grid; place-items: center; min-block-size: var(--target); padding: 0 1rem; border: 1px solid var(--line-strong);
+  border-radius: 999px; background: var(--raised); color: var(--ink); font: 600 0.875rem/1 var(--sans); text-decoration: none; white-space: nowrap;
+}
+.daystrip a:hover { border-color: var(--ink); }
+.daystrip a[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+/* Days */
+.itinerary .section-heading { margin-top: 1.75rem; }
+.days { margin: 0; padding: 0; list-style: none; }
+.day { padding: 1.5rem 0 1rem; border-top: 1px solid var(--line); scroll-margin-top: 4.5rem; }
+.days > .day:first-child { border-top: 0; padding-top: 0.25rem; }
+.day__head { margin: 0; font-weight: 400; }
+.day__head a { display: block; color: inherit; text-decoration: none; }
+.day__num { display: block; font: 600 0.8125rem/1.3 var(--sans); color: var(--ink-2); }
+.day[data-selected] .day__num { color: var(--accent); }
+.day__date { font-weight: 400; }
+.day__title { display: block; margin-top: 0.25rem; font: 500 1.375rem/1.2 var(--serif); letter-spacing: -0.005em; }
+.day__head a:hover .day__title { text-decoration: underline 1.5px; text-underline-offset: 0.18em; }
+.day__text { margin: 0.45rem 0 0; color: var(--ink-2); max-inline-size: 34em; }
+.day[data-dimmed] .day__title { color: var(--ink-2); }
+
+/* Stops: numbered marks on a blue thread, the same line the map draws. */
+.stops { position: relative; margin: 1rem 0 0; padding: 0; list-style: none; }
+.stop {
+  position: relative; display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) auto; column-gap: 0.9rem;
+  padding: 0.55rem 0 0.9rem; scroll-margin-top: 4.5rem; scroll-margin-bottom: 1rem;
+}
+.stop::before { content: ''; position: absolute; left: calc(0.875rem - 1px); top: 0; bottom: 0; inline-size: 2px; background: var(--route); opacity: 0.55; }
+.stop:first-child::before { top: 1.4rem; }
+.stop:last-child::before { bottom: auto; block-size: 1.4rem; }
+.stop:only-child::before { display: none; }
+.stop__marker {
+  position: relative; z-index: 1; display: grid; place-items: center; inline-size: 1.75rem; block-size: 1.75rem; margin-top: 0.1rem;
+  border: 2px solid var(--route); border-radius: 50%; background: var(--sheet); color: var(--accent);
+  font: 700 0.8125rem/1 var(--sans);
+}
+.stop__body { min-width: 0; }
+.stop__name { margin: 0.1rem 0 0; font: 500 1.15rem/1.3 var(--serif); }
+.stop__link { color: var(--ink); text-decoration: none; }
+.stop:not([data-selected]) .stop__link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.stop__link:focus-visible { outline: none; }
+.stop:has(.stop__link:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+.stop__kind {
+  display: inline-block; margin-inline-start: 0.5rem; padding: 0.05rem 0.45rem; border: 1px solid var(--line-strong); border-radius: 999px;
+  font: 600 0.75rem/1.35 var(--sans); color: var(--ink-2); vertical-align: 0.2em; white-space: nowrap;
+}
+.stop__summary {
+  margin: 0.25rem 0 0; font-size: 1rem; line-height: 1.5; color: var(--ink-2);
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+}
+.stop__thumb { inline-size: 4.75rem; block-size: 4.75rem; margin-top: 0.2rem; overflow: hidden; border-radius: var(--radius); background: linear-gradient(160deg, var(--raised), var(--tint)); }
+.stop__thumb img, .stop__thumb svg { display: block; inline-size: 100%; block-size: 100%; object-fit: cover; }
+.stop[data-hover] .stop__marker, .stop:hover .stop__marker { background: var(--wash); }
+.stop[data-hover] .stop__link, .stop:hover .stop__link { text-decoration: underline 1.5px var(--route); text-underline-offset: 0.2em; }
+.stop[data-selected] { grid-template-columns: 1.75rem minmax(0, 1fr); }
+.stop[data-selected] .stop__marker { background: var(--route); border-color: var(--route); color: #fff; }
+.stop[data-selected] .stop__name { font-weight: 600; }
+.stop__detail { margin-top: 0.6rem; }
+.stop__photo { margin: 0 0 0.75rem; }
+.stop__photo img { inline-size: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius); background: var(--tint); }
+.stop__photo figcaption { margin-top: 0.35rem; font: 0.8rem/1.4 var(--sans); color: var(--ink-2); }
+.stop__text { margin: 0; max-inline-size: 34em; }
+.stop__coords { margin: 0.6rem 0 0; font-size: 0.75rem; color: var(--ink-2); white-space: pre; }
+.stop__nav { position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 1rem; margin-top: 0.35rem; }
+.stop__nav a { display: inline-flex; align-items: center; gap: 0.35rem; min-block-size: var(--target); font: 600 0.875rem/1 var(--sans); text-decoration: none; }
+.stop__nav a:hover { text-decoration: underline; }
+.day[data-dimmed] .stop__name, .day[data-dimmed] .stop__link { color: var(--ink-2); }
+.day[data-dimmed] .stop__marker { border-color: var(--line-strong); color: var(--ink-2); }
+.day[data-dimmed] .stop::before { background: var(--line-strong); }
+
+/* Photographs, pager */
+.photos__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.photos__grid li:first-child:not(:last-child) { grid-column: span 2; }
+.photos__grid li:only-child { grid-column: 1 / -1; }
+.pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.pager__link { display: grid; gap: 0.2rem; min-block-size: var(--target); color: var(--ink); text-decoration: none; font: 0.8125rem/1.3 var(--sans); }
+.pager__link > span:first-child { color: var(--ink-2); }
+.pager__link--next { text-align: end; }
+.pager__title { font: 500 1.35rem/1.2 var(--serif); }
+.pager__link:hover .pager__title { text-decoration: underline 1.5px var(--route); text-underline-offset: 0.18em; }
+
+/* Lightbox */
+.lightbox {
+  max-inline-size: min(70rem, 94vw); max-block-size: 94dvh; padding: 0; border: 0; border-radius: 8px;
+  background: var(--raised); color: var(--ink); box-shadow: 0 1.5rem 4rem #0b111859; overscroll-behavior: contain;
+}
+.lightbox::backdrop { background: #0b1118d6; }
+.lightbox__inner { display: grid; }
+.lightbox img { max-block-size: calc(94dvh - 5rem); inline-size: auto; margin-inline: auto; object-fit: contain; }
+.lightbox__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 0.9rem; }
+.lightbox__caption { display: flex; gap: 0.8rem; align-items: baseline; margin: 0; font-size: 0.95rem; }
+.lightbox__caption .mono { font-family: var(--sans); font-size: 0.8125rem; color: var(--ink-2); }
+.lightbox__controls { display: flex; gap: 0.4rem; }
+.lightbox__controls button {
+  min-inline-size: 2.75rem; min-block-size: 2.75rem; padding: 0 0.9rem; border: 1px solid var(--line-strong); border-radius: 999px;
+  background: var(--raised); font: 600 0.875rem/1 var(--sans); cursor: pointer;
+}
+.lightbox__controls button:hover { border-color: var(--ink); }
+
+/* Colophon */
+.colophon { padding: 1.5rem var(--pad) 2rem; font: 0.8125rem/1.5 var(--sans); color: var(--ink-2); }
+.colophon > :first-child { padding-top: 1rem; border-top: 1px solid var(--line); }
+.colophon p { margin: 0.35rem 0 0; max-inline-size: 40rem; }
+.colophon__mark { color: var(--ink); }
+.wordmark--small { font: 600 1rem/1 var(--serif); }
+.issues { margin: 0 0 1rem; }
+.issues summary { display: flex; flex-wrap: wrap; gap: 0.25rem 0.75rem; align-items: baseline; min-block-size: var(--target); padding-block: 0.6rem; cursor: pointer; color: var(--ink); }
+.issues summary .mono { font-family: var(--sans); font-weight: 600; color: var(--accent); }
+.issues ul { margin: 0.5rem 0 0; padding-left: 1.1rem; }
+.issues li { margin-bottom: 0.35rem; font-size: 0.75rem; line-height: 1.5; }
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (min-width: 1600px) { :root { --sheet-w: minmax(26rem, 34rem); } }
+@media (max-width: 1100px) { :root { --sheet-w: minmax(22rem, 44%); --pad: 1.5rem; } }
+
+/* Phones and portrait tablets: header, then a map that stays in view while the journal scrolls under it. */
+@media (max-width: 560px), (max-width: 860px) and (orientation: portrait) {
+  :root { --pad: 1.25rem; --map-h: clamp(15rem, 42svh, 26rem); }
+  .atlas { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto 1fr auto; grid-template-areas: 'head' 'map' 'main' 'foot'; }
+  .masthead, .sheet, .colophon { border-right: 0; }
+  .masthead { padding-block: 0.6rem 1rem; }
+  .masthead[data-compact] { padding-bottom: 0.6rem; }
+  .masthead__tagline { margin-top: 1rem; font-size: 1.65rem; }
+  .masthead__edition { display: none; }
+  .mapframe { z-index: 10; border-block: 1px solid var(--line); }
+  .mapframe__caption { display: none; }
+  .sheet { padding-top: 0.5rem; }
+  .daystrip { top: var(--map-h); }
+  .day, .stop { scroll-margin-top: calc(var(--map-h) + 4.5rem); }
+  .section-heading { font-size: 1.4rem; }
+  .journey__title { font-size: 1.3rem; }
+  .trip__cover .figure__frame img { aspect-ratio: 16 / 9; }
+  .pager { grid-template-columns: 1fr; }
+  .pager__link--next { text-align: start; }
+}
+
+/* --------------------------------------------------------------------------
+   Motion: the two-second homepage opening (with the map frame, above), the
+   photograph-to-cover transition between pages, and small answers to the pointer.
+   -------------------------------------------------------------------------- */
+
+@media (prefers-reduced-motion: no-preference) {
+  .journey__photo { transition: outline-color 0.2s; }
+  .stop__marker { transition: background-color 0.18s; }
+  .stop__detail { animation: unfold 0.28s var(--ease); }
+  ::view-transition-group(*) { animation-duration: 0.36s; animation-timing-function: var(--ease); }
+  /* The camera is already moving. Draw only the live map in its named group. */
+  ::view-transition-old(mapframe) { display: none; }
+  ::view-transition-new(mapframe) { animation: none; mix-blend-mode: normal; }
+  ::view-transition-old(root) { animation: 0.16s ease-in both fade-out; }
+  ::view-transition-new(root) { animation: 0.26s 0.05s var(--ease) both fade-in; }
+}
+@keyframes unfold { from { opacity: 0; translate: 0 -0.3rem; } }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+@media (forced-colors: active) {
+  .atlas { background-image: none; }
+  .stop::before { background: CanvasText; }
+  .stop[data-selected] .stop__marker, .daystrip a[aria-current] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .journey[data-active] .journey__photo { outline-color: Highlight; }
+  /* The hairline is a box-shadow, which forced colours drop; a system-colour border takes its place. */
+  .journey__map-cover::after { box-shadow: none; border: 1px solid CanvasText; }
+}
+
+@media print {
+  .mapframe, .daystrip, .skip-link { display: none; }
+  .atlas { display: block; }
+}

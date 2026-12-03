@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <script>
+      // Keep assets and journal links relative to the atlas, including on a deep-link refresh.
+      const atlasBase = document.createElement('base')
+      atlasBase.href = location.pathname.replace(/\/trip\/[^/]+(?:\/day\/[^/]+)?(?:\/stop\/[^/]+)?\/?$/, '/').replace(/index\.html$/, '')
+      document.head.append(atlasBase)
+      try {
+        if (localStorage.getItem('milemark.language') === 'en') document.documentElement.lang = 'en'
+      } catch { /* Use the default language when storage is unavailable. */ }
+    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="An interactive personal atlas of road trips, photographs and daily field notes.">
+    <style>
+      /* This first-paint compass also covers the map while its first frame is drawing. */
+      .atlas-loader {
+        position: absolute; inset: 0; z-index: 650; display: grid; place-content: center;
+        justify-items: center; gap: 14px; pointer-events: none;
+        background: var(--sheet, #f0ece4); color: var(--ink-2, #3e464f);
+        font: 500 14px/1.5 system-ui, sans-serif; letter-spacing: .04em;
+      }
+      #root > .atlas-loader { position: fixed; }
+      .atlas-compass {
+        position: relative; width: 54px; height: 54px; border-radius: 50%;
+        border: 1px solid #b8afa1; outline: 1px solid #d8d1c6; outline-offset: 4px;
+        background: repeating-conic-gradient(from -1deg, #b8afa1 0deg 2deg, transparent 2deg 30deg);
+      }
+      .atlas-compass::before {
+        content: ''; position: absolute; inset: 5px; border-radius: 50%; background: var(--sheet, #f0ece4);
+      }
+      .atlas-compass::after {
+        content: ''; position: absolute; inset: 7px 22px; transform: rotate(30deg);
+        background: linear-gradient(to bottom, #0b5fd0 50%, #9a9387 50%);
+        clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%);
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        .atlas-compass::after { animation: atlas-bearing 2.8s ease-in-out infinite alternate; }
+        @keyframes atlas-bearing { from { transform: rotate(-40deg); } to { transform: rotate(55deg); } }
+      }
+      .atlas-loader [lang=en], html:lang(en) .atlas-loader [lang=zh-CN] { display: none; }
+      html:lang(en) .atlas-loader [lang=en] { display: inline; }
+    </style>
+    <noscript><style>.atlas-loader { display: none; }</style></noscript>
+    <title>__ATLAS_TITLE__</title>
+  </head>
+  <body>
+    <div id="root">
+      <div class="atlas-loader" role="status">
+        <span class="atlas-compass" aria-hidden="true"></span>
+        <span lang="zh-CN">正在展开地图…</span><span lang="en">Opening the atlas…</span>
+      </div>
+    </div>
+    <noscript>请启用 JavaScript 以浏览旅行地图和目录。</noscript>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

@@ -1,0 +1,20 @@
+Milemark cartography
+
+Coastlines, lakes, rivers, boundaries, roads and populated places are drawn from Natural Earth (public domain).
+https://www.naturalearthdata.com/about/terms-of-use/
+
+The close-up index cover sheets use Natural Earth 1:10m land, North American roads and river centerlines, and 1:50m lakes. Their Web Mercator bounds are 83°W–79°W and 23.6°N–27°N for south-florida.webp, and 119°W–116°W and 32°N–34.5°N for southern-california.webp.
+
+Western relief is shaded and tinted from Mapzen Terrain Tiles, hosted on AWS Open Data.
+https://registry.opendata.aws/terrain-tiles/
+United States 3DEP, GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.
+Global ETOPO1 terrain data courtesy of the U.S. National Oceanic and Atmospheric Administration.
+Canada terrain data contains information licensed under the Open Government Licence – Canada.
+https://open.canada.ca/en/open-government-licence-canada
+Mexico terrain data source: INEGI, Continental relief, 2016.
+https://github.com/tilezen/joerd/blob/master/docs/attribution.md
+
+Detailed online street maps © OpenStreetMap contributors, under the Open Database License.
+https://www.openstreetmap.org/copyright
+
+Demo road geometry © OpenStreetMap contributors (ODbL), routed with OSRM. Southwest and Northwest routing service: https://routing.openstreetmap.de/

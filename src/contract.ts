@@ -1,5 +1,6 @@
 export type Coordinate = [longitude: number, latitude: number]
-export type Photo = { src: string; alt: string; caption?: string }
+/** `width` and `height` are the file's displayed pixel size, measured at build time when the format allows. */
+export type Photo = { src: string; alt: string; caption?: string; width?: number; height?: number }
 export type Stop = { id: string; name: string; coordinates: Coordinate; description?: string; photo?: Photo }
 export type Day = { title: string; description?: string; stopIds: string[]; segments?: Coordinate[][] }
 export type Trip = { id: string; title: string; region: string; color: string; demo: boolean; source: 'planned' | 'reconstructed' | 'recorded'; description?: string; startDate?: string; endDate?: string; distanceKm?: number; cover?: Photo; photos: Photo[]; days: Day[]; stops: Stop[]; segments: Coordinate[][] }

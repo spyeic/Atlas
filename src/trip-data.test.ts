@@ -40,6 +40,14 @@ describe('loadTrips', () => {
     expect(result.trips[0].cover).toMatchObject({ src: '/assets/cover.webp', alt: 'A coast road' })
   })
 
+  it('carries measured photo sizes and drops unusable ones', () => {
+    const sized = (width: number) => () => ({ src: '/assets/cover.webp', width, height: 1920 })
+    const load = (resolve: ReturnType<typeof sized>) =>
+      loadTrips({ 'drive.geojson': feature({ cover: { src: 'cover.webp', alt: 'A coast road' } }) }, resolve).trips[0].cover
+    expect(load(sized(1440))).toEqual({ src: '/assets/cover.webp', alt: 'A coast road', caption: undefined, width: 1440, height: 1920 })
+    expect(load(sized(0))).not.toHaveProperty('width')
+  })
+
   it('sorts trips by start date and preserves path order for ties and missing start dates', () => {
     const result = loadTrips({
       'f-first.geojson': feature({ startDate: '2024-12-31', endDate: '2025-01-03' }),
@@ -91,6 +99,14 @@ describe('bundled trips', () => {
     }
     const june = trips.find(t => t.id === 'cascade-california-loop')!
     expect(june.days[2].segments ?? []).toHaveLength(0)
+  })
+
+  it('measures each bundled photograph so portraits keep their shape', () => {
+    const photos = trips.flatMap(trip => [trip.cover, ...trip.photos, ...trip.stops.map(stop => stop.photo)]).filter(photo => photo !== undefined)
+    expect(photos.length).toBeGreaterThan(0)
+    for (const photo of photos) expect(photo).toMatchObject({ width: expect.any(Number), height: expect.any(Number) })
+    const road = trips.find(t => t.id === 'sedona-monument-valley-loop')!.photos.find(photo => photo.src.includes('monument-valley-road'))!
+    expect([road.width, road.height]).toEqual([1440, 1920])
   })
 
   it('accepts the starter template without loading it into the app', () => {

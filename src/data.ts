@@ -12,4 +12,14 @@ const images = import.meta.glob<string>('../content/photos/**/*.{avif,gif,jpeg,j
   query: '?url',
 })
 
-export const { trips, issues } = loadTrips(routes, (src) => images[`../content/photos/${src}`])
+const sizes = import.meta.glob<[width: number, height: number] | undefined>('../content/photos/**/*.{avif,gif,jpeg,jpg,png,webp}', {
+  eager: true,
+  import: 'default',
+  query: '?size',
+})
+
+export const { trips, issues } = loadTrips(routes, (src) => {
+  const key = `../content/photos/${src}`
+  const [width, height] = sizes[key] ?? []
+  return images[key] && { src: images[key], width, height }
+})

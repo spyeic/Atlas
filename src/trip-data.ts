@@ -1,7 +1,8 @@
 import type { Coordinate, Day, Photo, Stop, Trip } from './contract'
 
 type Fields = Record<string, unknown>
-type ResolvePhoto = (src: string) => string | undefined
+/** Maps an authored path to its URL, optionally with the image's pixel size. */
+export type ResolvePhoto = (src: string) => string | { src: string; width?: number; height?: number } | undefined
 
 function invalid(field: string, expected: string): never {
   throw new Error(`${field} must be ${expected}`)
@@ -82,12 +83,16 @@ function date(value: unknown, field: string): string | undefined {
 function photo(value: unknown, field: string, resolve: ResolvePhoto): Photo {
   const entry = object(value, field)
   const file = string(entry.src, `${field}.src`)
-  const src = resolve(file)
-  if (!src) invalid(`${field}.src`, `an existing path under content/photos (received "${file}")`)
+  const resolved = resolve(file)
+  if (!resolved) invalid(`${field}.src`, `an existing path under content/photos (received "${file}")`)
+  const image: Exclude<ReturnType<ResolvePhoto>, string | undefined> = typeof resolved === 'string' ? { src: resolved } : resolved
+  const { src, width = 0, height = 0 } = image
+  const measured = width > 0 && height > 0
   return {
     src,
     alt: string(entry.alt, `${field}.alt`),
     caption: optionalString(entry.caption, `${field}.caption`),
+    ...(measured ? { width, height } : {}),
   }
 }
 

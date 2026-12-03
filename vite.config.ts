@@ -2,6 +2,7 @@ import { defineConfig } from 'vite'
 import { brand } from './src/brand'
 import react from '@vitejs/plugin-react'
 import { globSync, readFileSync } from 'node:fs'
+import { imageSize } from 'image-size'
 import { loadTrips } from './src/trip-data'
 import { formatPath } from './src/ui/route'
 import { resolve } from 'node:path'
@@ -22,6 +23,23 @@ export default defineConfig({
   },
   plugins: [
     react(),
+    {
+      // `photo.webp?size` imports the photo's displayed pixel size, so layouts can reserve its shape before it loads.
+      name: 'photo-size',
+      enforce: 'pre',
+      load(id) {
+        const [file, query = ''] = id.split('?')
+        if (!new URLSearchParams(query).has('size')) return
+        try {
+          const { width, height, orientation } = imageSize(readFileSync(file))
+          // EXIF orientations 5 to 8 turn the picture a quarter turn when it is displayed.
+          return `export default ${JSON.stringify(orientation && orientation >= 5 ? [height, width] : [width, height])}`
+        } catch (error) {
+          this.warn(`Could not read the size of ${file}: ${error instanceof Error ? error.message : String(error)}`)
+          return 'export default undefined'
+        }
+      },
+    },
     {
       name: 'static-trip-pages',
       enforce: 'post',

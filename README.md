@@ -47,6 +47,20 @@ The Florida Keys Loop uses three user-supplied photographs of Key Largo, Lower M
 
 Sedona and Monument Valley uses five user-supplied photographs from Sedona, Bell Rock, Monument Valley and Devil's Bridge Trail. WebP copies are stored under `content/photos/sedona-monument-valley-loop/`.
 
+### Private photo collections
+
+To add a private photo section to a trip, create `private/album.mmphotos` inside its trip photo directory. Trips without a collection have no private photo section. Keep the originals and authoring manifest in a local staging directory, such as the ignored `temp/` folder. Number converted inputs `001.webp`, `002.webp`, and so on, and list them in viewing order. The manifest is a JSON array of objects with `src` (relative to the manifest or absolute), `alt`, and an optional `caption`. To create or replace a trip's collection, list all of its private photos in the manifest and run this from the project root in Bash or Zsh:
+
+```sh
+read -rs milemark_photo_password
+printf '%s' "$milemark_photo_password" | node scripts/encrypt-private-photos.mjs TRIP_ID /path/to/photos.json
+unset milemark_photo_password
+```
+
+Use the same shared password for each collection. The script writes `content/photos/TRIP_ID/private/album.mmphotos`, using PBKDF2-SHA-256 with a fresh salt and AES-256-GCM with a fresh IV. Only the encrypted collection belongs in the project. Remove any public copies and references in trip galleries, covers, and stop photos before rebuilding.
+
+The static host publishes the encrypted collections. A browser on HTTPS or localhost decrypts them after password entry and retains them in the current tab until relock or reload. The shared password travels separately from the site. Anyone can download the collections and guess the password offline, and viewers can keep copies of images they unlock. Remove older deployments and cached copies when moving a previously public photo behind the password. Copies already downloaded by visitors and plaintext in Git history remain accessible.
+
 The standalone Map Options page keeps its California Coast fixture under `content/previews/`. The following are licensed sample images, separate from the personal trips. [Unsplash License](https://unsplash.com/license)
 
 - `california-coast.webp` depicts the Big Sur coastline. [Andrew A on Unsplash](https://unsplash.com/photos/coastal-road-overlooking-a-vast-blue-ocean-and-green-cliffs-x4_41y-OasQ)

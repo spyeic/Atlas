@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite'
+import { defineConfig, normalizePath } from 'vite'
 import { brand } from './src/brand'
 import react from '@vitejs/plugin-react'
 import { globSync, readFileSync } from 'node:fs'
@@ -12,6 +12,14 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     allowedHosts: ['47.251.120.123', '.eurse.me', 'localhost', '127.0.0.1'],
+    fs: {
+      // Keep local originals and browser test inputs out of the dev server.
+      deny: [
+        '.env', '.env.*', '*.{crt,pem}', '**/.git/**',
+        `${normalizePath(resolve(import.meta.dirname, 'temp'))}/**`,
+        `${normalizePath(resolve(import.meta.dirname, 'tests/e2e'))}/**`,
+      ],
+    },
   },
   build: {
     // Only the style comparison page loads the vector map engine (~1.1 MB, ~330 kB gzip).

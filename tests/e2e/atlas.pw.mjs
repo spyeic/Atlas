@@ -204,7 +204,9 @@ test('days that do not fit as chips get a compact switch listing every day', asy
 test('photographs keep their own shape in a two-column waterfall', async ({ page }) => {
   const ratio = (el) => { const box = el.getBoundingClientRect(); return box.width / box.height }
   await page.goto('./trip/sedona-monument-valley-loop')
+  await expect(page.locator('#private-password')).toBeVisible()
   const wall = page.locator('.photos__grid')
+  await expect(wall.locator('figcaption')).toHaveCount(0)
   await wall.scrollIntoViewIfNeeded()
   await expect(wall).toHaveAttribute('data-masonry', '')
   const { start, cards } = await wall.evaluate((list) => ({
@@ -216,7 +218,9 @@ test('photographs keep their own shape in a two-column waterfall', async ({ page
     }),
   }))
   // Landscape, landscape, two 3:4 portraits, landscape: none is cropped to a common shape.
-  cards.forEach((card, i) => expect(card.ratio).toBeCloseTo([4 / 3, 4 / 3, 3 / 4, 3 / 4, 4 / 3][i], 2))
+  const shapes = [4 / 3, 4 / 3, 3 / 4, 3 / 4, 4 / 3]
+  expect(cards).toHaveLength(shapes.length)
+  cards.forEach((card, i) => expect(card.ratio).toBeCloseTo(shapes[i], 2))
   const lefts = [...new Set(cards.map((card) => card.left))].sort((a, b) => a - b)
   expect(lefts).toHaveLength(2)
   // In authored order, each card goes below the shorter column (the left one on a tie) without overlapping it.
@@ -232,6 +236,7 @@ test('photographs keep their own shape in a two-column waterfall', async ({ page
   await wall.getByRole('button', { name: /long highway/ }).click()
   const dialogImage = page.locator('dialog.lightbox img')
   await expect(dialogImage).toBeVisible()
+  await expect.poll(() => dialogImage.evaluate(image => image.naturalWidth)).toBe(1440)
   expect(await dialogImage.evaluate(ratio)).toBeCloseTo(3 / 4, 2)
   await page.keyboard.press('Escape')
   await page.goto('./trip/sedona-monument-valley-loop/stop/monument-valley')

@@ -45,7 +45,7 @@ The main atlas includes the Oregon Coast Loop, Cascades and California, the Flor
 
 The Florida Keys Loop uses three user-supplied photographs of Key Largo, Lower Matecumbe Key, and Key West. WebP copies are stored under `content/photos/florida-keys-loop/`.
 
-Sedona and Monument Valley uses five user-supplied photographs from Sedona, Bell Rock, Monument Valley and Devil's Bridge Trail. WebP copies are stored under `content/photos/sedona-monument-valley-loop/`.
+The Sedona and Monument Valley public gallery uses five user-supplied photographs from Sedona, Bell Rock, Monument Valley and Devil's Bridge Trail. The trip also includes six user-supplied private photographs converted from local HEIC originals at their original pixel count and encrypted together.
 
 ### Private photo collections
 

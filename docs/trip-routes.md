@@ -39,3 +39,16 @@ San Diego and La Jolla uses I-5 for the main driving legs and Coast Boulevard fo
 | Mar 25, 2026 | — | — |
 | Mar 26, 2026 | San Diego → Anaheim | 161.8 |
 | | **San Diego and La Jolla** | **315.8** |
+
+## Sedona and Monument Valley
+
+The November 27 leg from Sedona to Flagstaff goes south on SR 89A to Cottonwood, then takes SR 260 toward Camp Verde and I-17 north. On November 29, the drive from Flagstaff to Devil's Bridge Trail takes I-17 south and SR 179, then continues through West Sedona to Dry Creek Vista. Both detours bypass the SR 89A closure through Oak Creek Canyon. [ADOT closure report](https://azdot.gov/news/adot-repairing-sr-89a-through-oak-creek-canyon-closure-continues), [Sedona Shuttle trailhead locations](https://sedonashuttle.com/how-to-ride/)
+
+Central Phoenix and downtown Flagstaff stand in for the exact departure, return and lodging addresses. Both Flagstaff overnight stops use the same pin, and each following day starts at the previous night's stop. Bell Rock uses the Bell Rock Vista access road. The November 28 reconstruction follows US 89, US 160 and US 163 in both directions, turning at the Monument Valley visitor center parking area. The final leg to Phoenix uses SR 179 and I-17. The distance covers driving to the trail access and visitor center. [U.S. Forest Service Bell Rock access guide](https://www.fs.usda.gov/media/251704), [Navajo Nation Parks & Recreation](https://navajonationparks.org/where-to-go/monument-valley/)
+
+| Date (2026) | From → to | Estimated km |
+| --- | --- | ---: |
+| Nov 27 | Phoenix → Bell Rock → Sedona → Flagstaff | 332.4 |
+| Nov 28 | Flagstaff → Monument Valley → Flagstaff | 566.4 |
+| Nov 29 | Flagstaff → Devil's Bridge Trail → Phoenix | 294.9 |
+| | **Sedona and Monument Valley** | **1,193.8** |

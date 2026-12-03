@@ -10,6 +10,23 @@
     "startDate": "2025-01-02",
     "endDate": "2025-01-02",
     "distanceKm": 519.8,
+    "photos": [
+      {
+        "src": "florida-keys-loop/key-largo.webp",
+        "alt": "A view from inside a car crossing a bridge over turquoise water in Key Largo.",
+        "caption": "Key Largo"
+      },
+      {
+        "src": "florida-keys-loop/lower-matecumbe-key.webp",
+        "alt": "A sandy shoreline with palm trees and turquoise water on Lower Matecumbe Key.",
+        "caption": "Lower Matecumbe Key"
+      },
+      {
+        "src": "florida-keys-loop/key-west.webp",
+        "alt": "A crescent moon above the Key West waterfront at dusk.",
+        "caption": "Key West"
+      }
+    ],
     "stops": [
       {
         "id": "miami-start",
@@ -25,7 +42,12 @@
         "coordinates": [
           -80.44767,
           25.086501
-        ]
+        ],
+        "photo": {
+          "src": "florida-keys-loop/key-largo.webp",
+          "alt": "A view from inside a car crossing a bridge over turquoise water in Key Largo.",
+          "caption": "Key Largo"
+        }
       },
       {
         "id": "lower-matecumbe-key",
@@ -33,7 +55,12 @@
         "coordinates": [
           -80.736137,
           24.854146
-        ]
+        ],
+        "photo": {
+          "src": "florida-keys-loop/lower-matecumbe-key.webp",
+          "alt": "A sandy shoreline with palm trees and turquoise water on Lower Matecumbe Key.",
+          "caption": "Lower Matecumbe Key"
+        }
       },
       {
         "id": "key-west",
@@ -41,7 +68,12 @@
         "coordinates": [
           -81.800168,
           24.554901
-        ]
+        ],
+        "photo": {
+          "src": "florida-keys-loop/key-west.webp",
+          "alt": "A crescent moon above the Key West waterfront at dusk.",
+          "caption": "Key West"
+        }
       },
       {
         "id": "miami-return",

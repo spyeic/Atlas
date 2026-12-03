@@ -186,16 +186,35 @@ code { font-family: var(--mono); font-size: 0.85em; background: var(--tint); pad
 .masthead__bar { container: masthead / inline-size; }
 .masthead__edition { display: grid; margin: 0.15rem 0 0; font: 0.8125rem/1.3 var(--sans); color: var(--ink-2); white-space: nowrap; }
 @container masthead (inline-size < 25rem) { .masthead__edition { display: none; } }
+/* Language: a recessed paper track holding equal slots, with the current language on a raised leaf of paper
+   that slides between them. A short route-blue rule on the leaf marks the choice (3.7:1 on the leaf), so the
+   state does not rest on the leaf's faint step from the track. Masthead sets --options and --selected. */
 .language-switch {
-  margin-inline-start: auto; flex: none; display: flex; gap: 2px; padding: 3px;
-  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--raised);
+  --gap: 2px; --inset: 3px;
+  position: relative; isolation: isolate; margin-inline-start: auto; flex: none;
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); padding: var(--inset);
+  border: 1px solid var(--line); border-radius: 999px; background: var(--tint);
+  box-shadow: inset 0 1px 2px #17212b14;
+  /* Kept out of the page's language cross-fade, so the leaf is seen sliding rather than fading in place. */
+  view-transition-name: language-switch;
+}
+.language-switch::before {
+  content: ''; position: absolute; z-index: -1; inset-block: var(--inset); inset-inline-start: var(--inset);
+  inline-size: calc((100% - 2 * var(--inset) - (var(--options, 2) - 1) * var(--gap)) / var(--options, 2));
+  border: 1px solid var(--line-strong); border-radius: 999px;
+  background: linear-gradient(var(--route) 0 0) 50% calc(100% - 4px) / 0.875rem 2px no-repeat, var(--raised);
+  box-shadow: 0 1px 1px #17212b0f, 0 1px 4px #17212b14;
+  translate: calc(var(--selected, 0) * (100% + var(--gap))) 0;
 }
 .language-switch button {
   min-block-size: calc(var(--target) - 8px); min-inline-size: 2.75rem; padding: 0 0.7rem; border: 0; border-radius: 999px;
   background: none; color: var(--ink-2); font: 600 0.8125rem/1 var(--sans); cursor: pointer;
+  transition: color 0.2s, background-color 0.2s;
 }
-.language-switch button:hover { color: var(--ink); background: var(--tint); }
-.language-switch [aria-pressed='true'], .language-switch [aria-pressed='true']:hover { background: var(--ink); color: #fff; cursor: default; }
+.language-switch button:hover { color: var(--ink); background: color-mix(in oklab, var(--raised) 55%, transparent); }
+.language-switch [aria-pressed='true'], .language-switch [aria-pressed='true']:hover { background: none; color: var(--ink); cursor: default; }
+.language-switch button:focus-visible { outline-offset: 1px; border-radius: 999px; }
+@media (prefers-contrast: more) { .language-switch::before { border-color: var(--ink); } }
 .masthead__tagline { margin: 2.25rem 0 0; font: 500 2.1rem/1.15 var(--serif); letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
 .demo-banner { display: flex; align-items: baseline; gap: 0.6rem; margin: 0.9rem 0 0; font: 0.875rem/1.45 var(--sans); color: var(--ink-2); }
 .stamp, .tag {
@@ -519,6 +538,10 @@ a.section-heading__aside { color: var(--accent); }
   .tripbar__back { transition: max-inline-size 0.28s var(--ease), opacity 0.2s, visibility 0.28s; }
   .dayswitch__chevron { transition: rotate 0.2s var(--ease); }
   .dayswitch__panel:not([hidden]) { animation: unfold 0.2s var(--ease); }
+  /* The language leaf slides to its new slot; with reduced motion it is simply there, and only the label colours ease. */
+  .language-switch::before { transition: translate 0.32s var(--ease); }
+  ::view-transition-old(language-switch) { display: none; }
+  ::view-transition-new(language-switch) { animation: none; }
   ::view-transition-group(*) { animation-duration: 0.36s; animation-timing-function: var(--ease); }
   /* The camera is already moving. Draw only the live map in its named group. */
   ::view-transition-old(mapframe) { display: none; }
@@ -537,6 +560,8 @@ a.section-heading__aside { color: var(--accent); }
   .atlas { background-image: none; }
   .stop::before { background: CanvasText; }
   .stop[data-selected] .stop__marker, .daystrip__chips a[aria-current], .language-switch [aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  /* The leaf is a background, which forced colours drop; the pressed button carries the system highlight instead. */
+  .language-switch::before { display: none; }
   .dayswitch__panel a[aria-current]::before { border-color: Highlight; }
   .journey[data-active] .journey__photo { outline-color: Highlight; }
   /* The hairline is a box-shadow, which forced colours drop; a system-colour border takes its place. */

@@ -2,6 +2,7 @@ import { href } from './route'
 import { language, type Language, t } from '../language'
 import { brand } from '../brand'
 import type { Trip } from '../contract'
+import type { CSSProperties } from 'react'
 
 type Props = { trips: Trip[]; compact: boolean; changeLanguage: (value: Language) => void }
 
@@ -21,8 +22,14 @@ export default function Masthead({ trips, compact, changeLanguage }: Props) {
           <span>{t(brand.edition, '美国自驾旅行')}</span>
           {span && <span>{span}</span>}
         </p>
-        {/* Both languages are always shown, each in its own script, with the current one filled. */}
-        <div className="language-switch" role="group" aria-label={t('Language', '语言')}>
+        {/* Both languages are always shown, each in its own script. The current one sits on a raised leaf of paper
+            that slides between them; --selected tells the stylesheet where it rests. */}
+        <div
+          className="language-switch"
+          role="group"
+          aria-label={t('Language', '语言')}
+          style={{ '--options': languages.length, '--selected': Math.max(0, languages.findIndex(([value]) => value === language)) } as CSSProperties}
+        >
           {languages.map(([value, label]) => (
             <button key={value} type="button" lang={value} aria-pressed={language === value} onClick={() => changeLanguage(value)}>
               {label}

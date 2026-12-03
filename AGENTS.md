@@ -7,6 +7,14 @@
 - Mark illustrative trips as demos and document image provenance in the README.
 - Run `npm run typecheck`, `npm run lint`, `npm test`, and `npm run build` when verifying changes.
 
+## Trip photo files
+
+- Organize each trip under `content/photos/<trip-id>/`. Use `d1/`, `d2/`, and so on for the first, second, and subsequent itinerary days. Give each stop one representative image named for its place slug, for example `sedona-monument-valley-loop/d1/sedona.webp`. Reuse its path in the stop and gallery. For a stop shared by several days, use the first day that includes it.
+- Put additional public images under `all/` with stable three-digit numbers starting at `001.webp`. Give new images the next available number. Preserve gallery order in the GeoJSON `photos` array independently of filenames.
+- Put the sealed private collection at `private/album.mmphotos` inside the trip directory. Prepare numbered WebP inputs in a local staging directory and seal them in manifest order using the README instructions. Keep private originals, plaintext derivatives, manifests, and passwords out of published assets and Git.
+- Keep descriptive alt text for every photo. The travel photo wall shows images without visible place labels. Stop details and the lightbox can use authored captions.
+- Preserve existing public files byte-for-byte when reorganizing them. For new camera images, check orientation and detail after conversion. Shared site artwork and comparison fixtures keep their existing paths.
+
 ## Interface and responsibilities
 
 The map and field journal share one route selection. Keep the map instance mounted across trip changes and keep camera animation interruptible. The homepage map is the MapLibre Clarity map in `src/map/VectorMap.tsx`; the Leaflet overview in `src/AtlasMap.tsx` is its no-WebGL and offline fallback. The map owns rendering, hit testing and camera movement. The journal owns URL state, selection and focus. Keep place pills, place cards, selected stops and the keyboard-accessible trip index synchronized. Geographic names (titles, regions, stops, captions, basemap labels) keep their authored English or local spelling in both languages; only prose is translated. Follow the design system in `src/styles.css` and `docs/design-review.md`: a reading sheet beside the map, one accent (the route blue), Newsreader for reading and titles, Cabin for interface text, monospace only for coordinates, and restrained motion. Brand settings live in `src/brand.ts`.

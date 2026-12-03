@@ -50,7 +50,7 @@ export default function PhotoWall({ photos, onOpen }: Props) {
         const place = layout?.places[i]
         return (
           <li key={`${photo.src}-${i}`} data-column={place?.column} style={place ? { insetBlockStart: `${place.top}px` } : undefined}>
-            <Figure photo={photo} natural onOpen={() => onOpen(i)} />
+            <Figure photo={photo} caption={false} natural onOpen={() => onOpen(i)} />
           </li>
         )
       })}

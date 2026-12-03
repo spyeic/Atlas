@@ -105,7 +105,7 @@ describe('bundled trips', () => {
     const photos = trips.flatMap(trip => [trip.cover, ...trip.photos, ...trip.stops.map(stop => stop.photo)]).filter(photo => photo !== undefined)
     expect(photos.length).toBeGreaterThan(0)
     for (const photo of photos) expect(photo).toMatchObject({ width: expect.any(Number), height: expect.any(Number) })
-    const road = trips.find(t => t.id === 'sedona-monument-valley-loop')!.photos.find(photo => photo.src.includes('monument-valley-road'))!
+    const road = trips.find(t => t.id === 'sedona-monument-valley-loop')!.photos.find(photo => photo.src.includes('/all/001.webp'))!
     expect([road.width, road.height]).toEqual([1440, 1920])
   })
 

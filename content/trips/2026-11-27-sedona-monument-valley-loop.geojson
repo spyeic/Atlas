@@ -12,27 +12,27 @@
     "distanceKm": 1193.8,
     "photos": [
       {
-        "src": "sedona-monument-valley-loop/sedona.webp",
+        "src": "sedona-monument-valley-loop/d1/sedona.webp",
         "alt": "Warm sunlight on the red cliffs above the buildings of Sedona.",
         "caption": "Sedona"
       },
       {
-        "src": "sedona-monument-valley-loop/bell-rock.webp",
+        "src": "sedona-monument-valley-loop/d1/bell-rock.webp",
         "alt": "Bell Rock and sunlit red sandstone ledges under a clear blue sky.",
         "caption": "Bell Rock"
       },
       {
-        "src": "sedona-monument-valley-loop/monument-valley-overlook.webp",
+        "src": "sedona-monument-valley-loop/d2/monument-valley.webp",
         "alt": "Two shadows on a stone terrace overlooking the mesas of Monument Valley.",
         "caption": "Monument Valley"
       },
       {
-        "src": "sedona-monument-valley-loop/monument-valley-road.webp",
+        "src": "sedona-monument-valley-loop/all/001.webp",
         "alt": "A long highway running toward the distant buttes of Monument Valley.",
         "caption": "Monument Valley"
       },
       {
-        "src": "sedona-monument-valley-loop/devils-bridge-trail.webp",
+        "src": "sedona-monument-valley-loop/d3/devils-bridge-trail.webp",
         "alt": "A sandstone arch above a green canyon at Devil’s Bridge.",
         "caption": "Devil's Bridge Trail"
       }
@@ -54,7 +54,7 @@
           34.79152
         ],
         "photo": {
-          "src": "sedona-monument-valley-loop/bell-rock.webp",
+          "src": "sedona-monument-valley-loop/d1/bell-rock.webp",
           "alt": "Bell Rock and sunlit red sandstone ledges under a clear blue sky.",
           "caption": "Bell Rock"
         }
@@ -67,7 +67,7 @@
           34.868779
         ],
         "photo": {
-          "src": "sedona-monument-valley-loop/sedona.webp",
+          "src": "sedona-monument-valley-loop/d1/sedona.webp",
           "alt": "Warm sunlight on the red cliffs above the buildings of Sedona.",
           "caption": "Sedona"
         }
@@ -88,7 +88,7 @@
           36.98298
         ],
         "photo": {
-          "src": "sedona-monument-valley-loop/monument-valley-overlook.webp",
+          "src": "sedona-monument-valley-loop/d2/monument-valley.webp",
           "alt": "Two shadows on a stone terrace overlooking the mesas of Monument Valley.",
           "caption": "Monument Valley"
         }
@@ -109,7 +109,7 @@
           34.890088
         ],
         "photo": {
-          "src": "sedona-monument-valley-loop/devils-bridge-trail.webp",
+          "src": "sedona-monument-valley-loop/d3/devils-bridge-trail.webp",
           "alt": "A sandstone arch above a green canyon at Devil’s Bridge.",
           "caption": "Devil's Bridge Trail"
         }

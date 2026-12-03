@@ -12,17 +12,17 @@
     "distanceKm": 519.8,
     "photos": [
       {
-        "src": "florida-keys-loop/key-largo.webp",
+        "src": "florida-keys-loop/d1/key-largo.webp",
         "alt": "A view from inside a car crossing a bridge over turquoise water in Key Largo.",
         "caption": "Key Largo"
       },
       {
-        "src": "florida-keys-loop/lower-matecumbe-key.webp",
+        "src": "florida-keys-loop/d1/lower-matecumbe-key.webp",
         "alt": "A sandy shoreline with palm trees and turquoise water on Lower Matecumbe Key.",
         "caption": "Lower Matecumbe Key"
       },
       {
-        "src": "florida-keys-loop/key-west.webp",
+        "src": "florida-keys-loop/d1/key-west.webp",
         "alt": "A crescent moon above the Key West waterfront at dusk.",
         "caption": "Key West"
       }
@@ -44,7 +44,7 @@
           25.086501
         ],
         "photo": {
-          "src": "florida-keys-loop/key-largo.webp",
+          "src": "florida-keys-loop/d1/key-largo.webp",
           "alt": "A view from inside a car crossing a bridge over turquoise water in Key Largo.",
           "caption": "Key Largo"
         }
@@ -57,7 +57,7 @@
           24.854146
         ],
         "photo": {
-          "src": "florida-keys-loop/lower-matecumbe-key.webp",
+          "src": "florida-keys-loop/d1/lower-matecumbe-key.webp",
           "alt": "A sandy shoreline with palm trees and turquoise water on Lower Matecumbe Key.",
           "caption": "Lower Matecumbe Key"
         }
@@ -70,7 +70,7 @@
           24.554901
         ],
         "photo": {
-          "src": "florida-keys-loop/key-west.webp",
+          "src": "florida-keys-loop/d1/key-west.webp",
           "alt": "A crescent moon above the Key West waterfront at dusk.",
           "caption": "Key West"
         }

@@ -1,0 +1,42 @@
+{
+  "type": "Feature",
+  "properties": {
+    "id": "example-trip",
+    "title": "Example Trip",
+    "region": "Oregon",
+    "color": "#347c69",
+    "demo": true,
+    "source": "planned",
+    "description": "Replace this description with your route notes.",
+    "stops": [
+      {
+        "id": "start",
+        "name": "Portland",
+        "coordinates": [-122.676, 45.524]
+      },
+      {
+        "id": "finish",
+        "name": "The Dalles",
+        "coordinates": [-121.134, 45.602]
+      }
+    ],
+    "days": [
+      {
+        "title": "Along the Columbia River",
+        "stopIds": [
+          "start",
+          "finish"
+        ]
+      }
+    ]
+  },
+  "geometry": {
+    "type": "LineString",
+    "coordinates": [
+      [-122.676, 45.524],
+      [-122.067, 45.577],
+      [-121.52, 45.709],
+      [-121.134, 45.602]
+    ]
+  }
+}

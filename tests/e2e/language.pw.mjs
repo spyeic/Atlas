@@ -1,0 +1,19 @@
+import { expect, test } from '@playwright/test'
+
+test('opens in Chinese and preserves a deep link across language changes and reload', async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await page.goto('./#/trip/oregon-coast-loop/day/2/stop/otter-rock')
+  await expect(page).toHaveURL(/^[^#]+\/trip\/oregon-coast-loop\/day\/2\/stop\/otter-rock$/)
+  const url = page.url()
+  // Geographic names keep their English spelling in Chinese; prose is translated around them.
+  await expect(page.getByRole('heading', {name:'Oregon Coast Loop', exact:true})).toBeVisible()
+  await expect(page.getByRole('button', {name:'放大', exact:true})).toBeVisible()
+  await page.getByRole('button', {name:'English', exact:true}).click()
+  await expect(page).toHaveURL(url)
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.getByRole('button', {name:'简体中文'}).click()
+  await expect(page.getByRole('link', {name:'Otter Rock', exact:true})).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.getByRole('button', {name:'Otter Rock', exact:true})).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+})

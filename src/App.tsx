@@ -1,6 +1,7 @@
 import { chineseTrip } from './localized-trips'
 import { language, setLanguage, type Language, t } from './language'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { flushSync } from 'react-dom'
 import JourneyMap from './JourneyMap'
 import { brand } from './brand'
 import { issues, trips as originals } from './data'
@@ -19,8 +20,17 @@ export default function App() {
   const [locale, setLocale] = useState(language)
   const trips = locale === 'en' ? originals : chineseTrips
   const changeLanguage = (value: Language) => {
-    setLanguage(value)
-    setLocale(value)
+    if (value === language) return
+    const apply = () => {
+      setLanguage(value)
+      setLocale(value)
+    }
+    // A short cross-fade rather than every word swapping in one frame. The map frame keeps drawing live.
+    if ('startViewTransition' in document && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.startViewTransition(() => flushSync(apply)).ready.catch(() => { /* Skipped by a newer transition. */ })
+    } else {
+      apply()
+    }
   }
   const { location, navigate, indexScroll } = useAtlasRoute(trips)
   const { route, missing, origin, previousTripId } = location

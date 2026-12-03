@@ -22,6 +22,6 @@ The suite starts Vite Preview on loopback port 4173. Chromium runs with SwiftSha
 
 ## Scope
 
-Browser checks cover path navigation, place card and map pill synchronization, the no-WebGL and offline map fallbacks, the style comparison page, history and reload, day and stop selection, map controls and markers, reduced motion, keyboard focus, the native photo dialog, View Transition feature detection, narrow-screen touch navigation, and degraded behavior with missing routes, basemap files, or photos. Automated axe scans use WCAG 2.2 A/AA rule tags on the index and California Coast detail.
+Browser checks cover path navigation, place card and map pill synchronization, the no-WebGL and offline map fallbacks, the style comparison page, history and reload, day and stop selection, the sticky journey bar and its compact day switch, map controls and markers, reduced motion, keyboard focus, the native photo dialog, the two-column photo wall keeping portrait and landscape shapes, View Transition feature detection, narrow-screen touch navigation, and degraded behavior with missing routes, basemap files, or photos. Automated axe scans use WCAG 2.2 A/AA rule tags on the index and California Coast detail.
 
 Measurements use unthrottled cold-cache Chromium navigations on the local production server with external requests blocked. They are local lab observations and do not measure field Web Vitals or INP.

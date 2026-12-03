@@ -1,10 +1,13 @@
 import { t } from '../language'
-import { useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Stop, Trip } from '../contract'
 import Figure from './Figure'
 import { coordinateLabel, dateRange, dayDate, distance, plural, vtName } from './format'
 import Lightbox from './Lightbox'
+import { photoRatio } from './photo-layout'
+import PhotoWall from './PhotoWall'
 import { href, type Route } from './route'
+import TripBar from './TripBar'
 
 type Props = {
   trip: Trip
@@ -21,7 +24,8 @@ type Props = {
 }
 
 export default function TripDetail({ trip, route, plate, plates, previous, next, follow, hoverStopId, onHoverStop }: Props) {
-  const gallery = trip.photos.filter(photo => photo.src !== trip.cover?.src)
+  // Memoised so the photo wall measures once per trip, not on every hover re-render.
+  const gallery = useMemo(() => trip.photos.filter(photo => photo.src !== trip.cover?.src), [trip])
   const lightboxPhotos = trip.cover ? [trip.cover, ...gallery] : gallery
   const [lightbox, setLightbox] = useState<number | null>(null)
   const { day, stopId } = route
@@ -56,7 +60,8 @@ export default function TripDetail({ trip, route, plate, plates, previous, next,
 
   return (
     <article className="trip" aria-labelledby="trip-heading" style={{ '--trip': trip.color } as CSSProperties}>
-      <nav className="trip__crumbs" aria-label={t('Breadcrumb', '当前位置')}>
+      {/* Without day chips there is no journey bar below, so the crumbs themselves stay at the top. */}
+      <nav className="trip__crumbs" aria-label={t('Breadcrumb', '当前位置')} data-sticky={trip.days.length === 0 || undefined}>
         <a href={href(null)} className="back-link">
           <span aria-hidden="true">←</span> {t('Index','目录')}
         </a>
@@ -85,24 +90,7 @@ export default function TripDetail({ trip, route, plate, plates, previous, next,
 
       {trip.description && <p className="trip__lede">{trip.description}</p>}
 
-      {trip.days.length > 0 && (
-        <nav className="daystrip" aria-label={t('Days of this journey', '选择旅行日期')}>
-          <ol>
-            <li>
-              <a href={href(trip.id)} aria-current={day === null ? 'page' : undefined}>
-                <span className="daystrip__label">{t("All", '全程')}</span>
-              </a>
-            </li>
-            {trip.days.map((d, i) => (
-              <li key={i}>
-                <a href={href(trip.id, i)} aria-current={day === i ? 'page' : undefined} title={d.title}>
-                  <span className="daystrip__label">{t(`Day ${i + 1}`, `第 ${i + 1} 天`)}</span>
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
-      )}
+      {trip.days.length > 0 && <TripBar trip={trip} day={day} />}
 
       <div ref={listRef}>
         {trip.days.length > 0 && (
@@ -179,13 +167,7 @@ export default function TripDetail({ trip, route, plate, plates, previous, next,
             <span>{t("Photographs", '旅行照片')}</span>
             <span className="section-heading__aside mono">{gallery.length}</span>
           </h2>
-          <ul className="photos__grid">
-            {gallery.map((photo, i) => (
-              <li key={`${photo.src}-${i}`}>
-                <Figure photo={photo} onOpen={() => setLightbox(trip.cover ? i + 1 : i)} />
-              </li>
-            ))}
-          </ul>
+          <PhotoWall photos={gallery} onOpen={(i) => setLightbox(trip.cover ? i + 1 : i)} />
         </section>
       )}
 
@@ -286,9 +268,10 @@ function Thumb({ src }: { src: string }) {
 function StopPhoto({ stop }: { stop: Stop }) {
   const [broken, setBroken] = useState(false)
   if (!stop.photo || broken) return null
+  const ratio = photoRatio(stop.photo)
   return (
-    <figure className="stop__photo">
-      <img src={stop.photo.src} alt={stop.photo.alt} loading="lazy" decoding="async" onError={() => setBroken(true)} />
+    <figure className="stop__photo" style={ratio ? { '--ratio': String(ratio) } as CSSProperties : undefined}>
+      <img src={stop.photo.src} alt={stop.photo.alt} width={stop.photo.width} height={stop.photo.height} loading="lazy" decoding="async" onError={() => setBroken(true)} />
       {stop.photo.caption && <figcaption>{stop.photo.caption}</figcaption>}
     </figure>
   )

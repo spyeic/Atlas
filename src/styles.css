@@ -181,13 +181,21 @@ code { font-family: var(--mono); font-size: 0.85em; background: var(--tint); pad
 .masthead__mark { margin: 0; font: 600 1.6rem/1 var(--serif); letter-spacing: -0.01em; }
 .wordmark { color: var(--ink); text-decoration: none; }
 .wordmark:hover { color: var(--accent); }
-.masthead__edition { display: flex; flex-wrap: wrap; gap: 0 0.6rem; margin: 0.15rem 0 0; font: 0.8125rem/1.3 var(--sans); color: var(--ink-2); }
+/* Edition and years stack in both languages, so switching never changes the header's height. Where the row
+   cannot hold them beside the wordmark and the language switch, they step aside, as on phones. */
+.masthead__bar { container: masthead / inline-size; }
+.masthead__edition { display: grid; margin: 0.15rem 0 0; font: 0.8125rem/1.3 var(--sans); color: var(--ink-2); white-space: nowrap; }
+@container masthead (inline-size < 25rem) { .masthead__edition { display: none; } }
 .language-switch {
-  margin-inline-start: auto; flex: none; min-block-size: var(--target); padding: 0 1rem;
-  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--raised); color: var(--ink);
-  font: 600 0.875rem/1 var(--sans); cursor: pointer;
+  margin-inline-start: auto; flex: none; display: flex; gap: 2px; padding: 3px;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--raised);
 }
-.language-switch:hover { border-color: var(--ink); }
+.language-switch button {
+  min-block-size: calc(var(--target) - 8px); min-inline-size: 2.75rem; padding: 0 0.7rem; border: 0; border-radius: 999px;
+  background: none; color: var(--ink-2); font: 600 0.8125rem/1 var(--sans); cursor: pointer;
+}
+.language-switch button:hover { color: var(--ink); background: var(--tint); }
+.language-switch [aria-pressed='true'], .language-switch [aria-pressed='true']:hover { background: var(--ink); color: #fff; cursor: default; }
 .masthead__tagline { margin: 2.25rem 0 0; font: 500 2.1rem/1.15 var(--serif); letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
 .demo-banner { display: flex; align-items: baseline; gap: 0.6rem; margin: 0.9rem 0 0; font: 0.875rem/1.45 var(--sans); color: var(--ink-2); }
 .stamp, .tag {
@@ -213,7 +221,8 @@ a.section-heading__aside { color: var(--accent); }
 
 .figure { margin: 0; }
 .figure__frame { display: block; overflow: hidden; border-radius: var(--radius); background: var(--tint); }
-.figure__frame img { inline-size: 100%; aspect-ratio: var(--ratio, 3 / 2); object-fit: cover; }
+/* --ratio is set per photograph where it keeps its own shape (the photo wall); width/height attributes only reserve space. */
+.figure__frame img { inline-size: 100%; block-size: auto; aspect-ratio: var(--ratio, 3 / 2); object-fit: cover; }
 .figure__button { inline-size: 100%; padding: 0; border: 0; cursor: zoom-in; }
 .figure figcaption { margin-top: 0.4rem; font: 0.8rem/1.4 var(--sans); color: var(--ink-2); }
 .figure__missing { display: grid; place-items: center; aspect-ratio: var(--ratio, 3 / 2); font: 0.875rem/1.3 var(--sans); color: var(--ink-2); }
@@ -273,22 +282,86 @@ a.section-heading__aside { color: var(--accent); }
 .facts__note { display: block; margin-top: 0.1rem; font-size: 0.95rem; color: var(--ink-2); }
 .trip__lede { margin: 1.5rem 0 0; font-size: 1.1875rem; line-height: 1.55; max-inline-size: 32em; }
 
-/* Day chips stay in reach while reading. */
-.daystrip {
-  position: sticky; top: 0; z-index: 5; margin: 2rem calc(-1 * var(--pad)) 0; padding: 0.6rem var(--pad);
+/* The journey bar: the days, and the way back to the index, stay in reach while reading.
+   A journey without days has no bar, so its crumbs stick instead. */
+.tripbar, .trip__crumbs[data-sticky] {
+  position: sticky; top: 0; z-index: 5; margin-inline: calc(-1 * var(--pad)); padding-inline: var(--pad);
   background: var(--sheet); border-bottom: 1px solid var(--line);
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .daystrip { background: color-mix(in oklab, var(--sheet) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .tripbar, .trip__crumbs[data-sticky] { background: color-mix(in oklab, var(--sheet) 88%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 }
-.daystrip ol { display: flex; gap: 0.5rem; margin: 0; padding: 0; list-style: none; overflow-x: auto; scrollbar-width: none; scroll-snap-type: x proximity; }
-.daystrip li { flex: none; scroll-snap-align: start; }
-.daystrip a {
+.trip__crumbs[data-sticky] { margin-top: 0; padding-block: 0.25rem; }
+.tripbar { display: flex; align-items: center; margin-top: 2rem; padding-block: 0.6rem; container: tripbar / scroll-state; }
+
+/* The crumbs' link does this job at the top of the page, so this one stays folded away until the bar is stuck.
+   Browsers without scroll-state queries get data-stuck from TripBar instead. The label carries the divider
+   and the space after it, so its width is exactly what the open link takes from the days. */
+.tripbar__back {
+  flex: none; display: flex; min-block-size: var(--target); max-inline-size: 0; overflow: hidden; visibility: hidden; opacity: 0;
+  font: 600 0.9375rem/1 var(--sans); color: var(--accent); text-decoration: none;
+}
+.tripbar__back-label {
+  flex: none; display: inline-flex; align-items: center; gap: 0.4rem; padding-inline-end: 1.625rem; white-space: nowrap;
+  background: linear-gradient(var(--line-strong) 0 0) calc(100% - 0.75rem) 50% / 1px 1.25rem no-repeat;
+}
+.tripbar__back:hover { text-decoration: underline; }
+.tripbar[data-stuck] .tripbar__back, .tripbar__back:focus-visible { max-inline-size: 8rem; visibility: visible; opacity: 1; }
+@container tripbar scroll-state(stuck: top) {
+  .tripbar__back { max-inline-size: 8rem; visibility: visible; opacity: 1; }
+}
+
+/* Day chips, while every day fits on one row. In compact mode they stay laid out, hidden, so TripBar can
+   tell when they would fit again. */
+.daystrip { flex: 1; min-inline-size: 0; }
+.daystrip__chips ol { display: flex; gap: 0.5rem; inline-size: max-content; margin: 0; padding: 0; list-style: none; }
+.daystrip__chips a {
   display: grid; place-items: center; min-block-size: var(--target); padding: 0 1rem; border: 1px solid var(--line-strong);
   border-radius: 999px; background: var(--raised); color: var(--ink); font: 600 0.875rem/1 var(--sans); text-decoration: none; white-space: nowrap;
 }
-.daystrip a:hover { border-color: var(--ink); }
-.daystrip a[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.daystrip__chips a:hover { border-color: var(--ink); }
+.daystrip__chips a[aria-current] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.tripbar[data-compact] .daystrip__chips { position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+
+/* Compact day switch for longer journeys: a step either side of the current day, which opens the list of all of them. */
+.dayswitch { display: none; }
+.tripbar[data-compact] .dayswitch { display: flex; align-items: center; gap: 0.375rem; }
+.dayswitch__step {
+  flex: none; display: grid; place-items: center; inline-size: var(--target); block-size: var(--target);
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--raised); color: var(--ink);
+}
+.dayswitch__step:hover { border-color: var(--ink); }
+.dayswitch__step[data-disabled] { opacity: 0.35; }
+.dayswitch svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.dayswitch__toggle {
+  flex: 1; min-inline-size: 0; display: flex; align-items: center; gap: 0.5rem; min-block-size: var(--target); padding: 0 0.75rem 0 1rem;
+  border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: #fff; font: 600 0.875rem/1 var(--sans); cursor: pointer;
+}
+.dayswitch__current { flex: none; }
+.dayswitch__title { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; font-weight: 400; opacity: 0.78; }
+.dayswitch__chevron { flex: none; }
+.dayswitch__toggle[aria-expanded='true'] .dayswitch__chevron { rotate: 180deg; }
+
+.dayswitch__panel {
+  position: absolute; z-index: 1; inset-block-start: calc(100% + 0.375rem); inset-inline: calc(var(--pad) - 0.375rem);
+  max-block-size: min(30rem, calc(100dvh - 6rem)); overflow-y: auto; overscroll-behavior: contain; padding: 0.375rem;
+  border: 1px solid var(--line-strong); border-radius: 12px; background: var(--raised); box-shadow: 0 0.75rem 2rem #0b111826;
+}
+.dayswitch__panel ol { margin: 0; padding: 0; list-style: none; }
+.dayswitch__panel a {
+  position: relative; display: grid; grid-template-columns: 5.75rem minmax(0, 1fr); align-items: baseline; gap: 0 0.75rem;
+  min-block-size: var(--target); padding: 0.6rem 0.75rem 0.6rem 1rem; border-radius: 8px; color: var(--ink); text-decoration: none;
+}
+.dayswitch__panel a:hover { background: var(--tint); }
+/* The open day: a route-blue mark drawn as a border, so forced colours keep it. */
+.dayswitch__panel a[aria-current]::before {
+  content: ''; position: absolute; inset-block: 0.55rem; inset-inline-start: 0.3rem; border-inline-start: 3px solid var(--route); border-radius: 2px;
+}
+.dayswitch__panel a[aria-current] .dayswitch__num { color: var(--accent); }
+.dayswitch__num { font: 600 0.875rem/1.3 var(--sans); white-space: nowrap; }
+.dayswitch__date { display: block; margin-top: 0.15rem; font-weight: 400; font-size: 0.8125rem; color: var(--ink-2); }
+.dayswitch__name { font-size: 1rem; line-height: 1.35; }
+.dayswitch__name[data-summary] { font: 0.875rem/1.3 var(--sans); color: var(--ink-2); }
 
 /* Days */
 .itinerary .section-heading { margin-top: 1.75rem; }
@@ -343,7 +416,8 @@ a.section-heading__aside { color: var(--accent); }
 .stop[data-selected] .stop__name { font-weight: 600; }
 .stop__detail { margin-top: 0.6rem; }
 .stop__photo { margin: 0 0 0.75rem; }
-.stop__photo img { inline-size: 100%; aspect-ratio: 3 / 2; object-fit: cover; border-radius: var(--radius); background: var(--tint); }
+/* The open stop's photograph keeps its own shape (--ratio, 3:4 to 2:1), never taller than most of the screen. */
+.stop__photo img { inline-size: 100%; block-size: auto; max-block-size: 80svh; aspect-ratio: var(--ratio, 3 / 2); object-fit: cover; border-radius: var(--radius); background: var(--tint); }
 .stop__photo figcaption { margin-top: 0.35rem; font: 0.8rem/1.4 var(--sans); color: var(--ink-2); }
 .stop__text { margin: 0; max-inline-size: 34em; }
 .stop__coords { margin: 0.6rem 0 0; font-size: 0.75rem; color: var(--ink-2); white-space: pre; }
@@ -354,10 +428,19 @@ a.section-heading__aside { color: var(--accent); }
 .day[data-dimmed] .stop__marker { border-color: var(--line-strong); color: var(--ink-2); }
 .day[data-dimmed] .stop::before { background: var(--line-strong); }
 
-/* Photographs, pager */
-.photos__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-.photos__grid li:first-child:not(:last-child) { grid-column: span 2; }
+/* Photographs: a two-column waterfall. Each card keeps its photograph's shape and PhotoWall drops it into the
+   shorter column; until that is measured the list is a top-aligned grid, so nothing overlaps. */
+.photos__grid {
+  --wall-gap: 0.5rem;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 0.875rem var(--wall-gap);
+  margin: 0; padding: 0; list-style: none;
+}
 .photos__grid li:only-child { grid-column: 1 / -1; }
+.photos__grid[data-masonry] { display: block; position: relative; }
+.photos__grid[data-masonry] > li { position: absolute; inset-inline-start: 0; inline-size: calc((100% - var(--wall-gap)) / 2); }
+.photos__grid[data-masonry] > li[data-column="1"] { inset-inline-start: calc((100% + var(--wall-gap)) / 2); }
+
+/* Pager */
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .pager__link { display: grid; gap: 0.2rem; min-block-size: var(--target); color: var(--ink); text-decoration: none; font: 0.8125rem/1.3 var(--sans); }
 .pager__link > span:first-child { color: var(--ink-2); }
@@ -372,7 +455,7 @@ a.section-heading__aside { color: var(--accent); }
 }
 .lightbox::backdrop { background: #0b1118d6; }
 .lightbox__inner { display: grid; }
-.lightbox img { max-block-size: calc(94dvh - 5rem); inline-size: auto; margin-inline: auto; object-fit: contain; }
+.lightbox img { max-block-size: calc(94dvh - 5rem); inline-size: auto; block-size: auto; margin-inline: auto; object-fit: contain; }
 .lightbox__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 0.9rem; }
 .lightbox__caption { display: flex; gap: 0.8rem; align-items: baseline; margin: 0; font-size: 0.95rem; }
 .lightbox__caption .mono { font-family: var(--sans); font-size: 0.8125rem; color: var(--ink-2); }
@@ -414,7 +497,8 @@ a.section-heading__aside { color: var(--accent); }
   .mapframe { z-index: 10; border-block: 1px solid var(--line); }
   .mapframe__caption { display: none; }
   .sheet { padding-top: 0.5rem; }
-  .daystrip { top: var(--map-h); }
+  .tripbar, .trip__crumbs[data-sticky] { top: var(--map-h); }
+  .dayswitch__panel { max-block-size: calc(100dvh - var(--map-h) - 5.5rem); }
   .day, .stop { scroll-margin-top: calc(var(--map-h) + 4.5rem); }
   .section-heading { font-size: 1.4rem; }
   .journey__title { font-size: 1.3rem; }
@@ -432,6 +516,9 @@ a.section-heading__aside { color: var(--accent); }
   .journey__photo { transition: outline-color 0.2s; }
   .stop__marker { transition: background-color 0.18s; }
   .stop__detail { animation: unfold 0.28s var(--ease); }
+  .tripbar__back { transition: max-inline-size 0.28s var(--ease), opacity 0.2s, visibility 0.28s; }
+  .dayswitch__chevron { transition: rotate 0.2s var(--ease); }
+  .dayswitch__panel:not([hidden]) { animation: unfold 0.2s var(--ease); }
   ::view-transition-group(*) { animation-duration: 0.36s; animation-timing-function: var(--ease); }
   /* The camera is already moving. Draw only the live map in its named group. */
   ::view-transition-old(mapframe) { display: none; }
@@ -449,13 +536,14 @@ a.section-heading__aside { color: var(--accent); }
 @media (forced-colors: active) {
   .atlas { background-image: none; }
   .stop::before { background: CanvasText; }
-  .stop[data-selected] .stop__marker, .daystrip a[aria-current] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .stop[data-selected] .stop__marker, .daystrip__chips a[aria-current], .language-switch [aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .dayswitch__panel a[aria-current]::before { border-color: Highlight; }
   .journey[data-active] .journey__photo { outline-color: Highlight; }
   /* The hairline is a box-shadow, which forced colours drop; a system-colour border takes its place. */
   .journey__map-cover::after { box-shadow: none; border: 1px solid CanvasText; }
 }
 
 @media print {
-  .mapframe, .daystrip, .skip-link { display: none; }
+  .mapframe, .tripbar, .skip-link { display: none; }
   .atlas { display: block; }
 }

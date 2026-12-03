@@ -139,6 +139,107 @@ test('keyboard activation of an itinerary with reduced motion', async ({ page, b
   expect(await page.evaluate(() => globalThis.__milemarkTransitions)).toBe(0)
 })
 
+test('the journey bar keeps the way back to the index once it is stuck', async ({ page }) => {
+  const scrollPastBar = () => page.evaluate(() => scrollBy(0, document.querySelector('.tripbar').getBoundingClientRect().top + 400))
+  for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+    await page.setViewportSize(viewport)
+    await page.goto('./' + coast)
+    await expect(heading(page, 'Oregon Coast Loop')).toBeVisible()
+    const bar = page.locator('.tripbar')
+    const back = bar.getByRole('link', { name: 'Index' })
+    // At the top of the page the crumbs carry the link, so the bar keeps its copy folded away.
+    await expect(back).toBeHidden()
+    await scrollPastBar()
+    await expect(back).toBeVisible()
+    const [barTop, inset] = await bar.evaluate((el) => [el.getBoundingClientRect().top, parseFloat(getComputedStyle(el).top)])
+    expect(Math.abs(barTop - inset)).toBeLessThan(1)
+    await page.evaluate(() => scrollTo(0, 0))
+    await expect(back).toBeHidden()
+    await scrollPastBar()
+    // Clicking also proves nothing, such as the phone's sticky map, covers the link.
+    await back.click()
+    await expect(homeLink(page)).toBeVisible()
+    await expect(page).not.toHaveURL(/\/trip\//)
+  }
+})
+
+test('days that do not fit as chips get a compact switch listing every day', async ({ page }) => {
+  await page.goto('./trip/cascade-california-loop')
+  const days = page.getByRole('navigation', { name: 'Days of this journey' })
+  await expect(heading(page, 'Cascades and California')).toBeVisible()
+  // Six days do not fit beside the back link, so the chips give way to the switch.
+  await expect(days.getByRole('link', { name: 'Day 6', exact: true })).toBeHidden()
+  const toggle = days.getByRole('button', { name: /^All/ })
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  const list = page.locator('.dayswitch__panel')
+  await expect(list.getByRole('link')).toHaveCount(7)
+  await list.getByRole('link', { name: /^Day 5/ }).click()
+  await expect(page).toHaveURL(/cascade-california-loop\/day\/5$/)
+  await expect(list).toBeHidden()
+  await expect(days.getByRole('button', { name: /^Day 5/ })).toBeVisible()
+  await days.getByRole('link', { name: 'Next: Day 6' }).click()
+  await expect(page).toHaveURL(/day\/6$/)
+  // The last day has nowhere further to go.
+  await expect(days.getByRole('link', { name: /^Next/ })).toHaveCount(0)
+  // Escape closes the list and returns focus, without also stepping out of the day.
+  const dayToggle = days.getByRole('button', { name: /^Day 6/ })
+  await dayToggle.click()
+  await expect(list).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(list).toBeHidden()
+  await expect(dayToggle).toBeFocused()
+  await expect(page).toHaveURL(/day\/6$/)
+  // A press outside closes it too.
+  await dayToggle.click()
+  await heading(page, 'Cascades and California').click()
+  await expect(list).toBeHidden()
+  // The three-day loop still fits, and keeps its chips.
+  await page.goto('./' + coast)
+  await expect(page.getByRole('navigation', { name: 'Days of this journey' }).getByRole('link', { name: 'Day 3', exact: true })).toBeVisible()
+  await expect(page.locator('.dayswitch')).toBeHidden()
+})
+
+test('photographs keep their own shape in a two-column waterfall', async ({ page }) => {
+  const ratio = (el) => { const box = el.getBoundingClientRect(); return box.width / box.height }
+  await page.goto('./trip/sedona-monument-valley-loop')
+  const wall = page.locator('.photos__grid')
+  await wall.scrollIntoViewIfNeeded()
+  await expect(wall).toHaveAttribute('data-masonry', '')
+  const { start, cards } = await wall.evaluate((list) => ({
+    start: list.getBoundingClientRect().top,
+    cards: [...list.children].map((li) => {
+      const card = li.getBoundingClientRect()
+      const image = li.querySelector('img').getBoundingClientRect()
+      return { left: Math.round(card.left), top: card.top, bottom: card.bottom, ratio: image.width / image.height }
+    }),
+  }))
+  // Landscape, landscape, two 3:4 portraits, landscape: none is cropped to a common shape.
+  cards.forEach((card, i) => expect(card.ratio).toBeCloseTo([4 / 3, 4 / 3, 3 / 4, 3 / 4, 4 / 3][i], 2))
+  const lefts = [...new Set(cards.map((card) => card.left))].sort((a, b) => a - b)
+  expect(lefts).toHaveLength(2)
+  // In authored order, each card goes below the shorter column (the left one on a tie) without overlapping it.
+  const bottoms = [start, start]
+  for (const card of cards) {
+    const column = lefts.indexOf(card.left)
+    const [mine, other] = [bottoms[column], bottoms[1 - column]]
+    expect(mine <= other + 0.5 && (column === 0 || mine < other - 0.5)).toBe(true)
+    expect(card.top).toBeGreaterThanOrEqual(mine)
+    bottoms[column] = card.bottom
+  }
+  // The enlarged photograph and the open stop's photograph keep the portrait too.
+  await wall.getByRole('button', { name: /long highway/ }).click()
+  const dialogImage = page.locator('dialog.lightbox img')
+  await expect(dialogImage).toBeVisible()
+  expect(await dialogImage.evaluate(ratio)).toBeCloseTo(3 / 4, 2)
+  await page.keyboard.press('Escape')
+  await page.goto('./trip/sedona-monument-valley-loop/stop/monument-valley')
+  const stopImage = page.locator('.stop__photo img')
+  await stopImage.scrollIntoViewIfNeeded()
+  expect(await stopImage.evaluate(ratio)).toBeCloseTo(3 / 4, 2)
+})
+
 test('unknown routes and failed basemap remain navigable', async ({ page }) => {
   // No vector tiles and no bundled relief: the overview map takes over and reports what is missing.
   await page.route('https://tiles.openfreemap.org/**', (route) => route.abort())

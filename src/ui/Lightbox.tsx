@@ -46,7 +46,7 @@ export default function Lightbox({ photos, index, onIndex, title }: Props) {
     >
       {photo && (
         <div className="lightbox__inner">
-          <img src={photo.src} alt={photo.alt} />
+          <img src={photo.src} alt={photo.alt} width={photo.width} height={photo.height} />
           <div className="lightbox__bar">
             <p className="lightbox__caption">
               <span className="mono">{index! + 1} / {photos.length}</span>

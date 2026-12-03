@@ -21,7 +21,7 @@ Browser support follows Baseline Widely Available. Use feature detection and a w
 
 ## Add a trip
 
-1. Copy [templates/trip.geojson](templates/trip.geojson) to `content/trips/`, give it a unique lowercase slug, and edit it. Vite discovers all `.geojson` files in that directory and its subdirectories. The atlas lists trips by start date, earliest first, followed by trips without a start date. File paths break ties within either group.
+1. Copy [templates/trip.geojson](templates/trip.geojson) to `content/trips/` and set a unique lowercase `id`. Name the file `YYYY-MM-DD-<id>.geojson` using the trip's start date, or `<id>.geojson` for an undated trip. The explicit ID keeps the trip URL stable if you rename the file. Vite discovers all `.geojson` files in that directory and its subdirectories. The atlas lists trips by start date, earliest first, followed by trips without a start date. File paths break ties within either group.
 2. Supply a GeoJSON [LineString or MultiLineString](https://www.rfc-editor.org/rfc/rfc7946#section-3.1) as a bare geometry or as the geometry of a single Feature. Use decimal WGS 84 positions in `[longitude, latitude]` order. Each line needs at least two positions. An optional third elevation value is accepted and dropped for display. Use separate lines for disconnected segments.
 3. Put trip metadata in the Feature’s `properties`. Every property is optional. Missing names use the filename slug converted to words, an unspecified region, and a default route color. An explicit ID must be a unique lowercase slug made from letters, digits, and hyphens.
 4. Place images in `content/photos/` and reference the relative path within that directory. Provide meaningful alt text and credit the photographer in this README when adding sourced imagery.
@@ -35,13 +35,17 @@ Browser support follows Baseline Widely Available. Use feature detection and a w
 | `source` | `planned`, `reconstructed`, or `recorded`. Defaults to `planned`. |
 | `startDate`, `endDate` | Calendar dates in `YYYY-MM-DD` format. |
 | `distanceKm` | Non-negative number in kilometers. |
-| `cover`, `photos` | A photo object and an array of photo objects, respectively. Each photo has `src`, `alt`, and an optional `caption`. Supported extensions are `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, and `.webp`. |
+| `cover`, `photos` | A photo object and an array of photo objects, respectively. Each photo has `src`, `alt`, and an optional `caption`. Supported extensions are `.avif`, `.gif`, `.jpeg`, `.jpg`, `.png`, and `.webp`. The build reads each file’s pixel size, so portrait and landscape photos keep their own shape in the photo wall, the open stop and the enlarged view; shapes taller than 3:4 or wider than 2:1 are cropped to those limits. The cover and index cards keep a fixed landscape crop. |
 | `stops` | Array of objects with unique lowercase slug `id`, `name`, `coordinates`, and optional `description` and `photo`. |
 | `days` | Ordered array of objects with `title`, optional `description`, and `stopIds` referencing stops by ID. Optional `segments` use MultiLineString coordinate nesting. |
 
 ## Personal trips and comparison imagery
 
-The main atlas includes the Oregon Coast Loop, Cascades and California, the Florida Keys Loop, California Coast to Davis, and San Diego and La Jolla. Each day references its driving legs by zero-based `segmentIndices`. June 10 and March 25 have no driving geometry. [Route sources, assumptions and daily distances](docs/trip-routes.md)
+The main atlas includes the Oregon Coast Loop, Cascades and California, the Florida Keys Loop, California Coast to Davis, San Diego and La Jolla, and Sedona and Monument Valley. Each day references its driving legs by zero-based `segmentIndices`. June 10 and March 25 have no driving geometry. [Route sources, assumptions and daily distances](docs/trip-routes.md)
+
+The Florida Keys Loop uses three user-supplied photographs of Key Largo, Lower Matecumbe Key, and Key West. WebP copies are stored under `content/photos/florida-keys-loop/`.
+
+Sedona and Monument Valley uses five user-supplied photographs from Sedona, Bell Rock, Monument Valley and Devil's Bridge Trail. WebP copies are stored under `content/photos/sedona-monument-valley-loop/`.
 
 The standalone Map Options page keeps its California Coast fixture under `content/previews/`. The following are licensed sample images, separate from the personal trips. [Unsplash License](https://unsplash.com/license)
 

@@ -60,6 +60,12 @@
   --route: #0a7cff;
   --accent: #0b5fd0; /* overridden from brand.ts */
   --wash: #dde9fa;
+  /* Form fields and their errors: a warm grey border (3.8:1 on raised paper, 3.5:1 on the sheet) and one
+     warning red for text and marks (6.6:1 on raised paper, 5.9:1 on the sheet). */
+  --field: #857d70;
+  --error: #a3311d;
+  /* The lightbox's dark viewing ground: the ink taken darker, so photographs read against it. */
+  --darkroom: #0f161d;
 
   --serif: 'Newsreader', 'Noto Serif SC', 'Source Han Serif SC', 'Songti SC', 'STSong', serif;
   --sans: 'Cabin', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Microsoft YaHei', system-ui, sans-serif;
@@ -459,6 +465,72 @@ a.section-heading__aside { color: var(--accent); }
 .photos__grid[data-masonry] > li { position: absolute; inset-inline-start: 0; inline-size: calc((100% - var(--wall-gap)) / 2); }
 .photos__grid[data-masonry] > li[data-column="1"] { inset-inline-start: calc((100% + var(--wall-gap)) / 2); }
 
+/* Private photographs: locked, the heading and one row (label, password field, button); unlocked, a second wall
+   with the way to lock it again on the heading line. The field is a leaf of raised paper with a warm grey border
+   (3.5:1 on the sheet), and an error carries a mark and words as well as the one warning colour. */
+.private__glyph { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.private__head {
+  display: flex; align-items: center; justify-content: space-between; gap: 0.75rem 1rem;
+  margin: 2.75rem 0 1rem; padding-top: 0.9rem; border-top: 1px solid var(--line);
+}
+.private__head .section-heading { flex: 1; margin: 0; padding: 0; border: 0; }
+.private__head > .private__glyph { color: var(--ink-2); }
+.private__form { container: private-form / inline-size; }
+.private__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.45rem 0.5rem; }
+.private__label { padding-inline-end: 0.25rem; font: 600 0.875rem/1.3 var(--sans); color: var(--ink); }
+.private__field {
+  display: flex; align-items: center; min-inline-size: 0; min-block-size: calc(var(--target) + 4px);
+  border: 1px solid var(--field); border-radius: 999px; background: var(--raised);
+}
+.private__field:hover { border-color: var(--ink-2); }
+.private__field:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; border-color: var(--accent); }
+.private__field[data-invalid] { border-color: var(--error); }
+.private__field input {
+  flex: 1; min-inline-size: 0; align-self: stretch; padding: 0 0.5rem 0 1rem; border: 0; border-radius: 999px 0 0 999px;
+  background: none; color: var(--ink); font: 400 max(1rem, 1em)/1.2 var(--sans); letter-spacing: 0.02em;
+}
+/* The whole field carries the focus ring, so the input's own would draw a second one inside it. */
+.private__field input:focus-visible { outline: none; }
+.private__reveal {
+  flex: none; display: grid; place-items: center; inline-size: var(--target); block-size: var(--target); margin-inline-end: 2px;
+  padding: 0; border: 0; border-radius: 999px; background: none; color: var(--ink-2); cursor: pointer;
+}
+.private__reveal:hover, .private__reveal[aria-pressed='true'] { color: var(--ink); }
+.private__reveal:hover { background: var(--tint); }
+.private__reveal:focus-visible { outline-offset: -2px; border-radius: 999px; }
+.private__submit {
+  display: inline-grid; place-items: center; min-block-size: calc(var(--target) + 4px); padding: 0 1.25rem;
+  border: 1px solid var(--ink); border-radius: 999px; background: var(--ink); color: #fff; font: 600 0.9375rem/1 var(--sans); cursor: pointer;
+}
+/* The word and the working ring share one cell, so the button is as wide as the word whichever is showing. */
+.private__submit > span { grid-area: 1 / 1; }
+.private__submit-busy, .private__submit[data-pending] .private__submit-idle { visibility: hidden; }
+.private__submit[data-pending] .private__submit-busy { visibility: visible; }
+.private__spinner { display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.private__spinner circle { opacity: 0.3; }
+.private__submit:hover { background: #26323e; }
+.private__submit[aria-disabled='true'] { cursor: progress; background: var(--ink-2); border-color: var(--ink-2); }
+.private__error { grid-column: 2 / -1; display: flex; align-items: baseline; gap: 0.45rem; margin: 0.1rem 0 0 1rem; font: 0.875rem/1.4 var(--sans); color: var(--error); }
+.private__error[hidden] { display: none; }
+.private__error-mark {
+  flex: none; display: grid; place-items: center; inline-size: 1.05rem; block-size: 1.05rem; translate: 0 0.15rem;
+  border: 1.5px solid currentColor; border-radius: 50%; font: 700 0.6875rem/1 var(--sans);
+}
+/* Too narrow for the label beside the field (the narrowest phones): it goes above, and the field keeps its room. */
+@container private-form (inline-size < 20rem) {
+  .private__row { grid-template-columns: minmax(0, 1fr) auto; }
+  .private__label { grid-column: 1 / -1; }
+  .private__error { grid-column: 1 / -1; }
+}
+/* Focus lands on the heading (unlock, lock) and the field (errors); keep both clear of the sticky journey bar. */
+#private-heading, #private-password { scroll-margin-block: 4.5rem 1rem; }
+.private__lock {
+  flex: none; display: inline-flex; align-items: center; gap: 0.4rem; min-block-size: var(--target); padding: 0 0.9rem;
+  border: 1px solid var(--line-strong); border-radius: 999px; background: var(--raised); color: var(--ink);
+  font: 600 0.875rem/1 var(--sans); cursor: pointer;
+}
+.private__lock:hover { border-color: var(--ink); }
+
 /* Pager */
 .pager { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .pager__link { display: grid; gap: 0.2rem; min-block-size: var(--target); color: var(--ink); text-decoration: none; font: 0.8125rem/1.3 var(--sans); }
@@ -467,23 +539,64 @@ a.section-heading__aside { color: var(--accent); }
 .pager__title { font: 500 1.35rem/1.2 var(--serif); }
 .pager__link:hover .pager__title { text-decoration: underline 1.5px var(--route); text-underline-offset: 0.18em; }
 
-/* Lightbox */
+/* Lightbox: a dark viewing frame the size of the viewport. Its size never depends on the photograph or caption,
+   and every control is anchored to it: close in the top-right corner, previous and next at the middle of the side
+   rails (or, on a portrait phone, in the bottom corners). The photograph is fitted inside a size-contained stage
+   between them, so it is always whole and never under a control. Text is paper on the dark ink. */
 .lightbox {
-  max-inline-size: min(70rem, 94vw); max-block-size: 94dvh; padding: 0; border: 0; border-radius: 8px;
-  background: var(--raised); color: var(--ink); box-shadow: 0 1.5rem 4rem #0b111859; overscroll-behavior: contain;
+  --lb-edge: 0.75rem;
+  --lb-control: 2.75rem;
+  --lb-gap: 0.75rem;
+  --lb-ink: #f3efe7;
+  --lb-ink-2: #b8b1a5;
+  inline-size: 100%; block-size: 100%; max-inline-size: none; max-block-size: none; margin: 0; padding: 0; border: 0;
+  background: var(--darkroom); color: var(--lb-ink); overscroll-behavior: contain;
 }
-.lightbox::backdrop { background: #0b1118d6; }
-.lightbox__inner { display: grid; }
-.lightbox img { max-block-size: calc(94dvh - 5rem); inline-size: auto; block-size: auto; margin-inline: auto; object-fit: contain; }
-.lightbox__bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.6rem 0.9rem; }
-.lightbox__caption { display: flex; gap: 0.8rem; align-items: baseline; margin: 0; font-size: 0.95rem; }
-.lightbox__caption .mono { font-family: var(--sans); font-size: 0.8125rem; color: var(--ink-2); }
-.lightbox__controls { display: flex; gap: 0.4rem; }
-.lightbox__controls button {
-  min-inline-size: 2.75rem; min-block-size: 2.75rem; padding: 0 0.9rem; border: 1px solid var(--line-strong); border-radius: 999px;
-  background: var(--raised); font: 600 0.875rem/1 var(--sans); cursor: pointer;
+.lightbox::backdrop { background: #0b1118d6; overflow: hidden; overscroll-behavior: contain; }
+.lightbox__frame {
+  display: grid; block-size: 100%;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: [top] var(--lb-control) [figure] minmax(0, 1fr) [bottom] var(--lb-control);
+  gap: var(--lb-gap);
+  padding: max(var(--lb-edge), env(safe-area-inset-top, 0px)) max(var(--lb-edge), env(safe-area-inset-right, 0px))
+    max(var(--lb-edge), env(safe-area-inset-bottom, 0px)) max(var(--lb-edge), env(safe-area-inset-left, 0px));
 }
-.lightbox__controls button:hover { border-color: var(--ink); }
+.lightbox__figure { grid-area: figure / 1; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 0.5rem; min-inline-size: 0; margin: 0; }
+/* A size container: its box comes from the frame alone, and container units let the photograph fit it exactly. */
+.lightbox__stage { container-type: size; display: grid; place-items: center; }
+.lightbox__photo { max-inline-size: 100cqi; max-block-size: 100cqb; inline-size: auto; block-size: auto; }
+/* With a measured size the box is the photograph's own shape before it loads: as wide as the stage allows, no
+   taller than the stage, and never past its own pixels. */
+.lightbox__photo[data-fit] {
+  inline-size: min(100cqi, 100cqb * var(--photo-ratio), var(--photo-w) * 1px); block-size: auto;
+  max-inline-size: none; max-block-size: none; aspect-ratio: var(--photo-ratio); object-fit: contain;
+}
+.lightbox__caption {
+  display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline; align-content: center; gap: 0.2rem 0.75rem;
+  min-block-size: var(--lb-control); margin-inline: auto; max-inline-size: 40rem; text-align: center;
+}
+.lightbox__count { font: 600 0.8125rem/1.35 var(--sans); font-variant-numeric: tabular-nums; color: var(--lb-ink-2); white-space: nowrap; }
+.lightbox__text { font: 400 1rem/1.35 var(--serif); text-wrap: balance; }
+.lightbox .stamp { align-self: center; border-color: #f3efe766; color: var(--lb-ink-2); }
+.lightbox__control {
+  display: grid; place-items: center; inline-size: var(--lb-control); block-size: var(--lb-control); padding: 0;
+  border: 1px solid #f3efe75c; border-radius: 50%; background: #f3efe714; color: var(--lb-ink); cursor: pointer;
+}
+.lightbox__control:hover { border-color: var(--lb-ink); background: #f3efe729; }
+.lightbox__control:focus-visible { outline-color: var(--route); border-radius: 50%; }
+.lightbox__control svg { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.lightbox__control--close { grid-area: top / 1; justify-self: end; }
+.lightbox__control--previous { grid-area: bottom / 1; justify-self: start; }
+.lightbox__control--next { grid-area: bottom / 1; justify-self: end; }
+/* Wide or landscape screens: rails either side, the full height of the frame, so the steps sit at its middle. */
+@media (min-width: 40rem), (orientation: landscape) {
+  .lightbox { --lb-edge: clamp(0.75rem, 2.5vmin, 1.5rem); }
+  .lightbox__frame { grid-template-columns: var(--lb-control) minmax(0, 1fr) var(--lb-control); grid-template-rows: minmax(0, 1fr); }
+  .lightbox__figure { grid-area: 1 / 2; }
+  .lightbox__control--close { grid-area: 1 / 3; align-self: start; }
+  .lightbox__control--previous { grid-area: 1 / 1; align-self: center; }
+  .lightbox__control--next { grid-area: 1 / 3; align-self: center; }
+}
 
 /* Colophon */
 .colophon { padding: 1.5rem var(--pad) 2rem; font: 0.8125rem/1.5 var(--sans); color: var(--ink-2); }
@@ -518,7 +631,7 @@ a.section-heading__aside { color: var(--accent); }
   .sheet { padding-top: 0.5rem; }
   .tripbar, .trip__crumbs[data-sticky] { top: var(--map-h); }
   .dayswitch__panel { max-block-size: calc(100dvh - var(--map-h) - 5.5rem); }
-  .day, .stop { scroll-margin-top: calc(var(--map-h) + 4.5rem); }
+  .day, .stop, #private-heading, #private-password { scroll-margin-top: calc(var(--map-h) + 4.5rem); }
   .section-heading { font-size: 1.4rem; }
   .journey__title { font-size: 1.3rem; }
   .trip__cover .figure__frame img { aspect-ratio: 16 / 9; }
@@ -542,6 +655,10 @@ a.section-heading__aside { color: var(--accent); }
   .language-switch::before { transition: translate 0.32s var(--ease); }
   ::view-transition-old(language-switch) { display: none; }
   ::view-transition-new(language-switch) { animation: none; }
+  .private__error:not([hidden]), .private__open { animation: unfold 0.28s var(--ease); }
+  /* The viewing frame fades up over the backdrop; with reduced motion it is simply there. Controls never move. */
+  .lightbox[open] { animation: fade-in 0.2s var(--ease); }
+  .private__spinner { animation: spin 0.9s linear infinite; }
   ::view-transition-group(*) { animation-duration: 0.36s; animation-timing-function: var(--ease); }
   /* The camera is already moving. Draw only the live map in its named group. */
   ::view-transition-old(mapframe) { display: none; }
@@ -552,6 +669,9 @@ a.section-heading__aside { color: var(--accent); }
 @keyframes unfold { from { opacity: 0; translate: 0 -0.3rem; } }
 @keyframes fade-out { to { opacity: 0; } }
 @keyframes fade-in { from { opacity: 0; } }
+@keyframes spin { to { rotate: 1turn; } }
+/* With reduced motion the working ring turns slowly rather than stopping, so it still says the work goes on. */
+@media (prefers-reduced-motion: reduce) { .private__spinner { animation: spin 4s linear infinite; } }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
@@ -562,6 +682,7 @@ a.section-heading__aside { color: var(--accent); }
   .stop[data-selected] .stop__marker, .daystrip__chips a[aria-current], .language-switch [aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   /* The leaf is a background, which forced colours drop; the pressed button carries the system highlight instead. */
   .language-switch::before { display: none; }
+  .private__field[data-invalid] { border-width: 2px; }
   .dayswitch__panel a[aria-current]::before { border-color: Highlight; }
   .journey[data-active] .journey__photo { outline-color: Highlight; }
   /* The hairline is a box-shadow, which forced colours drop; a system-colour border takes its place. */

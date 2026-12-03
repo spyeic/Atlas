@@ -128,7 +128,7 @@ Every paper neutral now shares one warm hue (OKLCH h ≈ 85) and steps down in l
 
 | Token | Before | After | OKLCH after | Role |
 | --- | --- | --- | --- | --- |
-| `--raised` | `#f5f7f2` | `#faf8f3` | 0.979 0.007 89 | Controls, the lightbox |
+| `--raised` | `#f5f7f2` | `#faf8f3` | 0.979 0.007 89 | Controls (the photo dialog later moved to `--darkroom`) |
 | `--sheet` | `#eaede6` | `#f0ece4` | 0.944 0.012 85 | The reading sheet |
 | `--tint` | `#dfe4da` | `#e8e3d9` | 0.917 0.015 85 | Image placeholders, code |
 | `--line` | `#d5dacf` | `#ded8cd` | 0.884 0.016 83 | Hairlines and rules |
@@ -172,3 +172,74 @@ The `modern-web-guidance` CLI (1.0.3) returned `color`, `visual-effects` and `vi
 - In Chromium and WebKit, at 1440×900 and 390×844, the index, journey and stop views show no page errors and no sideways scroll. The map cover measures exactly its frame: 431×287 on desktop and 350×233 on the phone.
 - axe (WCAG 2.2 A/AA tags) reports no violations on the index, the Oregon Coast journey or the Cannon Beach stop. One early scan of the journey page flagged map markers that were still rendering; a rerun was clean.
 - Not checked: Firefox, real phones and Windows High Contrast. Forced colours were only emulated in Chromium.
+
+## Private photographs and the photo dialog
+
+| View | Evidence |
+| --- | --- |
+| Password form | [English and Chinese, 1440 to 320, error and unlocked](design-review/private-form.webp) |
+| Photo dialog | [one frame, four photographs, desktop and phones](design-review/photo-dialog-anchors.webp) |
+
+### Why
+
+The locked section was a raised card with a lock and a two-line paragraph, a stacked label, a full-width field and a separate button. That was five pieces of furniture and a paragraph around one password. Once unlocked, a sentence repeated what the page already showed.
+
+The dialog was a paper card that took its size from the photograph. The bar holding the caption and the buttons wrapped under it. Each portrait, panorama or longer caption changed the card's width and height and moved the buttons, so a second click on "next" could miss.
+
+### Private photographs
+
+- **Locked:** the section heading (with a small padlock where the count usually sits) and one row: the visible label **Password / 密码**, the field, and a dark **Unlock / 解锁** pill. The lede and the card are gone. The button's spoken name is still "Unlock photographs" / "解锁照片", which contains the visible word, so the heading does not have to be repeated on screen.
+- **Field:** a leaf of raised paper with the warm grey field border (3.5:1 on the sheet, 3.8:1 on the leaf) and the show-password toggle inside it. Focus rings the whole field, not the input inside it. `autocomplete="current-password"`, the hidden username for password managers, `aria-invalid`, `aria-describedby` and the polite status line are unchanged.
+- **Narrow forms:** the form is an inline-size container. Below 20rem (a 320px phone) the label moves above the field, so the field keeps room to type. The field and the button always share a row.
+- **Errors:** one line under the field, aligned with its text, with the mark and the warning red: "Enter the password.", "Incorrect password.", "Could not load the photographs. Try again." (请输入密码。/ 密码不正确。/ 照片无法载入，请重试。).
+- **Working:** the word and a small ring share one grid cell, so the button keeps its width and nothing in the row shifts. The ring turns in 0.9s, or in 4s with reduced motion, so it still shows that work is happening. The spoken name becomes "Unlocking…", and the status line announces it.
+- **Unlocked:** "Lock again" sits on the heading line beside the count, and the explanatory note is gone. The wall follows directly.
+
+### Photo dialog
+
+- **A fixed frame:** the dialog fills the viewport (`inline-size` and `block-size: 100%`, no max sizes) on the dark ink ground `--darkroom` (`#0f161d`). Nothing inside it can resize it.
+- **Anchors:** close sits in the top-right corner. On wide or landscape screens (`min-width: 40rem` or `orientation: landscape`), previous and next sit in 2.75rem side rails at the frame's vertical middle. On portrait phones they sit in the bottom corners, within thumb reach, with close in its own top row. The edge inset is 0.75rem, up to 1.5rem on large screens, and respects safe-area insets.
+- **The photograph:** the stage between the controls is a size container (`container-type: size`), so its box comes from the frame alone. With a measured size, the image is `min(100cqi, 100cqb × ratio, its own width)` wide, with the matching aspect ratio, so it is whole and correctly sized before it loads, and never upscaled. Without a measured size it is held within `100cqi` × `100cqb`. The image is keyed by source, so a new photograph never shows the previous one's pixels in its box.
+- **Caption line:** the counter, the Private stamp and the caption (or the description) have their own row at the bottom of the figure, at least one control high. A long caption takes height from the stage, not from the controls. The line is a polite live region, so stepping announces the new caption.
+- **Controls:** 44px discs with a hairline paper border and a faint paper fill, icon-only with their existing names (Previous photograph, Next photograph, Close), drawn with the day switch's pen. Focus uses the route blue, which is 4.6:1 on the dark ground. The accent would be only 3.1:1.
+- **Dismissal and focus:** Esc and the back gesture close the dialog as before, and focus returns to the opener. A press that starts and ends on the dark ground (the frame, the stage around the photograph) closes it. A click on the photograph, the caption or a control does not. Arrow keys step, and focus stays on a step button while the photograph changes.
+- **Motion:** the frame fades up in 0.2s with `prefers-reduced-motion: no-preference`; otherwise it is simply there. No control ever animates or moves.
+- **Colour:** caption text `#f3efe7` is 15.9:1 on the ground; counter and stamp `#b8b1a5` are 8.6:1; control borders 3.1:1. In forced colours the frame becomes Canvas and the discs take system colours.
+
+### Modern Web Guidance
+
+The `modern-web-guidance` CLI returned `dialog`, `light-dismiss-a-dialog`, `prevent-page-scroll-under-modal-dialog`, `autofill-sign-in-form`, `forms`, `form-factor-adaptation` and `spinner`. These shaped the following:
+
+- The native modal `<dialog>` is kept, with no ARIA dialog roles or focus trap added.
+- `overscroll-behavior: contain` is set on the dialog, with `overflow: hidden` and `overscroll-behavior: contain` on `::backdrop`.
+- The page does not lock `html` or `body` scrolling.
+- The light-dismiss fallback tests where the press happened, instead of trusting `event.target` alone. `closedby="any"` is not used, because the dialog now covers the viewport and there is no backdrop to click.
+- The submit button keeps a visible label, the toggle keeps `aria-pressed`, and errors keep both a mark and words.
+- 44px targets are used on touch, and container queries handle the component's own width.
+- The spinner slows rather than stops with reduced motion.
+
+### Verification
+
+- `tests/e2e/photo-layout.pw.mjs` serves Sedona through a loopback Vite server. Its private collection is a sealed stand-in: Bell Rock with a long caption, a 4:1 panorama, a 3:8 strip, a 320×200 image and one with no caption or measured size.
+- Dialog checks use bounding boxes in viewports of 1440×900, 1024×640, 768×1024, 390×844, 320×568, 844×390 and 568×320. The test walks all ten photographs and checks the following:
+  - The dialog equals the viewport and does not scroll.
+  - Previous, next and close keep their first box within 0.5px and stay at least 44px.
+  - The photograph lies inside its stage and the viewport, overlapping no control or the caption.
+  - The photograph keeps its ratio within 1%, is not upscaled, and fills the stage in one direction.
+  - The controls are on the side rails at mid-height, or in the bottom corners on portrait phones.
+- Further dialog checks cover:
+  - turning a phone between portrait and landscape
+  - keyboard stepping, focus on open and return
+  - dark-ground versus photograph and caption clicks
+  - reduced motion
+  - touch-emulated taps
+  - axe (WCAG 2.2 A/AA tags) on the open dialog in English and Chinese
+- The form is checked in English and Chinese at 1440, 390 and 320:
+  - The visible text is exactly the heading, the label and "Unlock".
+  - The label, field, toggle and button are on one row, with the label above at 320.
+  - The input is at least 96px and the page does not scroll sideways.
+  - The button keeps its width while working.
+  - The error is one line under the field.
+  - "Lock again" shares the heading line once unlocked.
+- Results: 32 passed in Chromium and WebKit (16 each). The existing atlas, language and journey cover specs (34) passed against a production build. In Chromium, the axe scans in `private-photos.pw.mjs` passed for the locked and unlocked section. `npm run typecheck`, `npm run lint`, `npm test` (23 tests) and a production build pass.
+- Not checked: Firefox (not installed here), real phones and screen readers. Forced colours were only emulated in Chromium.

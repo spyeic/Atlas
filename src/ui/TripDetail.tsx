@@ -1,4 +1,5 @@
 import { t } from '../language'
+import { usePrivatePhotos } from '../private-photos'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Stop, Trip } from '../contract'
 import Figure from './Figure'
@@ -6,6 +7,7 @@ import { coordinateLabel, dateRange, dayDate, distance, plural, vtName } from '.
 import Lightbox from './Lightbox'
 import { photoRatio } from './photo-layout'
 import PhotoWall from './PhotoWall'
+import PrivatePhotos from './PrivatePhotos'
 import { href, type Route } from './route'
 import TripBar from './TripBar'
 
@@ -26,7 +28,10 @@ type Props = {
 export default function TripDetail({ trip, route, plate, plates, previous, next, follow, hoverStopId, onHoverStop }: Props) {
   // Memoised so the photo wall measures once per trip, not on every hover re-render.
   const gallery = useMemo(() => trip.photos.filter(photo => photo.src !== trip.cover?.src), [trip])
-  const lightboxPhotos = trip.cover ? [trip.cover, ...gallery] : gallery
+  const shared = trip.cover ? [trip.cover, ...gallery] : gallery
+  // Private photographs join the end of the lightbox's sequence once unlocked, and leave it when locked again.
+  const hidden = usePrivatePhotos(trip.id)
+  const lightboxPhotos = hidden.photos.length ? [...shared, ...hidden.photos] : shared
   const [lightbox, setLightbox] = useState<number | null>(null)
   const { day, stopId } = route
   const stopsById = new Map(trip.stops.map((s) => [s.id, s]))
@@ -171,7 +176,17 @@ export default function TripDetail({ trip, route, plate, plates, previous, next,
         </section>
       )}
 
-      {lightboxPhotos.length > 0 && <Lightbox photos={lightboxPhotos} index={lightbox} onIndex={setLightbox} title={trip.title} />}
+      {hidden.hasPrivatePhotos && (
+        <PrivatePhotos
+          photos={hidden.photos}
+          unlocked={hidden.unlocked}
+          unlock={hidden.unlock}
+          lock={hidden.lock}
+          onOpen={(i) => setLightbox(shared.length + i)}
+        />
+      )}
+
+      {lightboxPhotos.length > 0 && <Lightbox photos={lightboxPhotos} privateFrom={shared.length} index={lightbox} onIndex={setLightbox} title={trip.title} />}
 
       {(previous || next) && (
         <nav className="pager" aria-label={t('Other journeys', '其他旅行')}>

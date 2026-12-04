@@ -30,7 +30,7 @@ Not available here, and how each gap was covered:
 
 ## Diagnosis of the previous design
 
-First impression (gstack phase 1): the page said "an app shell bolted to a paper journal". My eye went first to the oversized "Milemark." wordmark, then to the map, then to a row of four big numbers. The trips themselves started below the fold on desktop. In one word: undecided.
+First impression (gstack phase 1): the page said "an app shell bolted to a paper journal". My eye went first to the oversized "Milemark." wordmark (the project's former name), then to the map, then to a row of four big numbers. The trips themselves started below the fold on desktop. In one word: undecided.
 
 - **Three looks at once.** A paper-journal masthead (high-contrast Instrument Serif and a terracotta full stop), broadsheet chrome (tracked ALL-CAPS mono labels, hairline rules, `A · B · C` meta strings), and the SaaS card kit (stops as identical bordered cards with the same shadow) were all present. frontend-design lists each of these as a generated-design default.
 - **Five type voices.** System sans, Instrument Serif, IBM Plex Mono, Helvetica Neue and the Chinese system font each appeared. Small labels were 11–12px tracked mono.

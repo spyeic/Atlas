@@ -50,7 +50,7 @@ const ciphertext = await subtle.encrypt(
   key,
   Buffer.from(JSON.stringify(photos)),
 )
-const output = new URL(`../content/photos/${tripId}/private/album.mmphotos`, import.meta.url)
+const output = new URL(`../content/photos/${tripId}/private/album.sealed`, import.meta.url)
 await mkdir(dirname(fileURLToPath(output)), { recursive: true })
 // Format v1: version byte, salt, IV, then ciphertext with its 16-byte GCM tag.
 await writeFile(output, Buffer.concat([Buffer.of(1), salt, iv, Buffer.from(ciphertext)]))

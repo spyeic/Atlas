@@ -13,7 +13,7 @@ import { createServer } from 'vite'
 // measured size, and captions from one word to several lines.
 const tripId = 'sedona-monument-valley-loop'
 const password = 'layout fixture (test only)'
-const fixtureUrl = '/__fixtures__/photo-layout.mmphotos'
+const fixtureUrl = '/__fixtures__/photo-layout.sealed'
 const svg = (width, height, fill) => Buffer.from(
   `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">` +
   `<rect width="${width}" height="${height}" fill="${fill}"/><path d="M0 0L${width} ${height}M${width} 0L0 ${height}" stroke="#fff6" stroke-width="${Math.max(width, height) / 200}"/></svg>`,

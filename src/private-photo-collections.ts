@@ -1,4 +1,4 @@
-const assets = import.meta.glob<string>('../content/photos/*/private/album.mmphotos', {
+const assets = import.meta.glob<string>('../content/photos/*/private/album.sealed', {
   eager: true,
   import: 'default',
   query: '?no-inline&url',

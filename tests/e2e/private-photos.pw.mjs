@@ -12,7 +12,7 @@ const fixturePhotos = [
   { file: 'd1/bell-rock.webp', alt: 'Test stand-in: Bell Rock under a clear sky.', caption: 'Bell Rock (test)', width: 1920, height: 1440 },
   { file: 'd2/monument-valley.webp', alt: 'Test stand-in: two shadows over Monument Valley.', caption: 'Monument Valley (test)', width: 1440, height: 1920 },
 ]
-const fixtureUrl = '/__fixtures__/private-photos.mmphotos'
+const fixtureUrl = '/__fixtures__/private-photos.sealed'
 
 // Override collection discovery for this suite using a dedicated loopback Vite server.
 const test = base.extend({

@@ -8,7 +8,7 @@ vi.mock('react', () => ({
 
 const tripId = 'synthetic-private-trip'
 vi.mock('./private-photo-collections', () => ({
-  collections: new Map([['synthetic-private-trip', '/synthetic-private-trip.mmphotos']]),
+  collections: new Map([['synthetic-private-trip', '/synthetic-private-trip.sealed']]),
 }))
 const password = 'synthetic unit test password'
 const photos = () => usePrivatePhotos(tripId)
@@ -39,7 +39,7 @@ beforeAll(async () => {
 function serveCollection(bytes = collection) {
   const nativeFetch = globalThis.fetch
   vi.stubGlobal('fetch', (url: string) => (
-    url.split('?')[0].endsWith('.mmphotos') ? Promise.resolve(new Response(bytes)) : nativeFetch(url)
+    url.split('?')[0].endsWith('.sealed') ? Promise.resolve(new Response(bytes)) : nativeFetch(url)
   ))
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { comparisonTrip } from './options/comparison-trip'
+import { comparisonTrip } from '../demo/options/comparison-trip'
 import { chineseTrip } from './localized-trips'
 
 describe('Chinese edition of demo trips', () => {

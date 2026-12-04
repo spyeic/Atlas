@@ -1,7 +1,7 @@
 import type { FeatureCollection, LineString, Point } from 'geojson'
-import type { Coordinate, Stop, Trip } from '../contract'
-import { chineseTrip } from '../localized-trips'
-import roadsText from '../../content/previews/california-coast-roads.geojson?raw'
+import type { Coordinate, Stop, Trip } from '../../src/contract'
+import { chineseTrip } from '../../src/localized-trips'
+import roadsText from '../content/california-coast-roads.geojson?raw'
 
 export const PREVIEW_TRIP_ID = 'california-coast'
 

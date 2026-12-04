@@ -26,7 +26,7 @@ export default defineConfig({
     chunkSizeWarningLimit: 1250,
     rollupOptions: {
       // The style comparison is a separate page so the atlas bundle stays free of the vector map engine.
-      input: { main: resolve(import.meta.dirname, 'index.html'), options: resolve(import.meta.dirname, 'map-options.html') },
+      input: { main: resolve(import.meta.dirname, 'index.html'), options: resolve(import.meta.dirname, 'demo/index.html') },
     },
   },
   plugins: [

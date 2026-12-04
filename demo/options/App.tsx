@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
-import { language, setLanguage, t } from '../language'
+import { language, setLanguage, t } from '../../src/language'
 import { comparisonTrip } from './comparison-trip'
 import ClarityOption from './ClarityOption'
 import RoadOption from './RoadOption'
@@ -51,7 +51,7 @@ function useMedia(query: string) {
 
 function useLanguage() {
   return useSyncExternalStore(
-    (notify) => { window.addEventListener('milemark-language', notify); return () => window.removeEventListener('milemark-language', notify) },
+    (notify) => { window.addEventListener('atlas-language', notify); return () => window.removeEventListener('atlas-language', notify) },
     () => language,
   )
 }
@@ -72,7 +72,7 @@ export default function App() {
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
   useEffect(() => {
-    document.title = t('Milemark · Map style options', 'Milemark · 地图风格方案')
+    document.title = t('Road Atlas · Map style options', 'Road Atlas · 地图风格方案')
   }, [lang])
 
   const shown: View = !wide && view === 'compare' ? 'a' : view
@@ -85,7 +85,7 @@ export default function App() {
   return <div className="mo-page" data-view={shown === 'compare' ? 'compare' : 'single'}>
     <header className="mo-top">
       <div className="mo-title">
-        <a className="mo-mark" href="./">Milemark</a>
+        <a className="mo-mark" href="../">Road Atlas</a>
         <h1>{t('Map style options', '地图风格方案')}</h1>
         <p>{t('Same California Coast route, same starting camera. Pan, zoom and try each one; the final style is your choice.', '同一条加州海岸路线、同一初始视角。拖动、缩放、逐一试用，最终风格由你决定。')}</p>
       </div>

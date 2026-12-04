@@ -47,9 +47,6 @@ export function nameExpr(lang: Lang, strict = false): ExpressionSpecification {
 /** Traditional-only characters common in Chinese transliterations of western place names. */
 const TRADITIONAL = [...'聖維蘭爾馬諾納東亞灣魯華頓羅島縣鎮達貝瑪麗薩奧門灘國愛蘇費爾託倫藍處區'].filter((ch, i, all) => all.indexOf(ch) === i)
 
-/** Layers tagged with this metadata get their text-field refreshed when the language changes. */
-export const NAME_META = { 'milemark:name': true }
-
 export const z = (...stops: number[]): ExpressionSpecification =>
   ['interpolate', ['exponential', 1.5], ['zoom'], ...stops] as unknown as ExpressionSpecification
 export const zl = (...stops: (number | string)[]): ExpressionSpecification =>

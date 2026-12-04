@@ -282,6 +282,7 @@ test('without WebGL the overview map keeps routes and markers usable', async ({ 
 
 test('style comparison page still opens all three options', async ({ page }) => {
   await page.goto('./map-options.html')
+  await expect(page).toHaveURL(/\/demo\/index\.html$/)
   await expect(page.locator('.mo-panel')).toHaveCount(3)
   await expect(page.locator('.mo-panel .maplibregl-canvas')).toHaveCount(3)
 })

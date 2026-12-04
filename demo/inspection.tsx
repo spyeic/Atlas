@@ -1,7 +1,7 @@
 import React from 'react'
 import {createRoot} from 'react-dom/client'
-import AtlasMap from '../AtlasMap'
-import {trips} from '../data'
+import AtlasMap from '../src/AtlasMap'
+import {trips} from '../src/data'
 function Page() {
   const [tripId,onTrip] = React.useState<string|null>(null)
   const [hoverId,onHover] = React.useState<string|null>(null)

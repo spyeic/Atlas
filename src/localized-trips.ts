@@ -1,4 +1,4 @@
-import messages from '../content/demo.zh-CN.json'
+import messages from '../demo/content/zh-CN.json'
 import type { Photo, Trip } from './contract'
 
 const translations: Record<string, string> = messages

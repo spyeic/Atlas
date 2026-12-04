@@ -1,9 +1,9 @@
 import type { FilterSpecification, LayerSpecification, SourceSpecification, StyleSpecification } from 'maplibre-gl'
 import type { Preview } from './preview'
 import { routeFeatures, stopFeatures } from './preview'
-import { ATTRIBUTION, type Lang, VECTOR } from '../map/vector-kit'
+import { ATTRIBUTION, type Lang, VECTOR } from '../../src/map/vector-kit'
 
-export * from '../map/vector-kit'
+export * from '../../src/map/vector-kit'
 
 export type StyleContext = { lang: Lang; preview: Preview }
 

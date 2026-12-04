@@ -1,6 +1,6 @@
-import coast from '../../content/previews/california-coast-trip.geojson?raw'
-import cover from '../../content/photos/california-coast.webp'
-import { loadTrips } from '../trip-data'
+import coast from '../content/california-coast-trip.geojson?raw'
+import cover from '../photos/california-coast.webp'
+import { loadTrips } from '../../src/trip-data'
 
 // A stable fixture keeps the three map designs comparable as the personal atlas grows.
 const result = loadTrips({ 'california-coast.geojson': coast }, file =>

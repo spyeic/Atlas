@@ -1,4 +1,4 @@
-import { t } from '../language'
+import { t } from '../../src/language'
 import type { Lang } from './map-kit'
 import type { Preview } from './preview'
 import type { CameraBus } from './useMapLibre'
@@ -8,7 +8,7 @@ export type OptionProps = { preview: Preview; lang: Lang; bus?: CameraBus }
 export function MapFallback() {
   return <div className="opt-fallback" role="status">
     <p>{t('This browser could not start a WebGL map, which these style previews need.', '此浏览器无法创建 WebGL 地图，风格预览需要 WebGL。')}</p>
-    <a href="./">{t('Open the current atlas', '打开当前地图集')}</a>
+    <a href="../">{t('Open the current atlas', '打开当前地图集')}</a>
   </div>
 }
 

@@ -8,7 +8,7 @@ test('captures viewports and measures cold navigation', async ({ page, browserNa
   test.skip(browserName !== 'chromium', 'Reference screenshots and paint timings use Chromium.')
   test.setTimeout(90_000)
   await mkdir(evidence, { recursive: true })
-  await page.addInitScript(() => localStorage.setItem('milemark.language', 'en'))
+  await page.addInitScript(() => localStorage.setItem('atlas.language', 'en'))
   const errors = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.route('https://tile.openstreetmap.org/**', (route) => route.abort())
@@ -18,7 +18,7 @@ test('captures viewports and measures cold navigation', async ({ page, browserNa
     await page.goto('./')
     await expect(page.getByRole('link', { name: /Oregon Coast Loop/ }).first()).toBeVisible()
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
-    await expect(page.locator('.mm-map[data-idle]')).toBeAttached({ timeout: 20_000 })
+    await expect(page.locator('.vector-map[data-idle]')).toBeAttached({ timeout: 20_000 })
     await page.screenshot({ path: new URL(`index-${width}x${height}.png`, evidence).pathname, animations: 'disabled' })
   }
   for (const [width, height] of [[1440, 900], [390, 844]]) {
@@ -27,29 +27,29 @@ test('captures viewports and measures cold navigation', async ({ page, browserNa
     await expect(page.getByRole('heading', { name: 'Oregon Coast Loop', exact: true })).toBeVisible()
     await expect(page.locator('.trip__cover img')).toHaveCount(0)
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
-    await expect(page.locator('.mm-map[data-idle]')).toBeAttached({ timeout: 20_000 })
+    await expect(page.locator('.vector-map[data-idle]')).toBeAttached({ timeout: 20_000 })
     await page.screenshot({ path: new URL(`detail-${width}x${height}.png`, evidence).pathname, animations: 'disabled' })
     await page.goto('./trip/oregon-coast-loop/day/2/stop/otter-rock')
     await expect(page.getByRole('heading', { name: 'Oregon Coast Loop', exact: true })).toBeVisible()
     await page.evaluate(() => document.fonts.ready.then(() => undefined))
-    await expect(page.locator('.mm-map[data-idle]')).toBeAttached({ timeout: 20_000 })
+    await expect(page.locator('.vector-map[data-idle]')).toBeAttached({ timeout: 20_000 })
     await page.screenshot({ path: new URL(`selected-stop-${width}x${height}.png`, evidence).pathname, animations: 'disabled' })
   }
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('./trip/oregon-coast-loop/day/2?view=day')
   await expect(page.locator('[data-day-selected]')).toBeVisible()
-  await expect(page.locator('.mm-map[data-idle]')).toBeAttached({ timeout: 20_000 })
+  await expect(page.locator('.vector-map[data-idle]')).toBeAttached({ timeout: 20_000 })
   await page.screenshot({ path: new URL('selected-day-1440x900.png', evidence).pathname, animations: 'disabled' })
   const origin = new URL(page.url()).origin
   await page.route('**/*', (route) => new URL(route.request().url()).origin === origin
     ? route.continue() : route.abort())
   await page.addInitScript(() => {
-    globalThis.__milemarkPaint = { lcp: null, cls: 0 }
+    globalThis.__atlasPaint = { lcp: null, cls: 0 }
     new PerformanceObserver((list) => {
-      globalThis.__milemarkPaint.lcp = list.getEntries().at(-1)?.startTime ?? null
+      globalThis.__atlasPaint.lcp = list.getEntries().at(-1)?.startTime ?? null
     }).observe({ type: 'largest-contentful-paint', buffered: true })
     new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) if (!entry.hadRecentInput) globalThis.__milemarkPaint.cls += entry.value
+      for (const entry of list.getEntries()) if (!entry.hadRecentInput) globalThis.__atlasPaint.cls += entry.value
     }).observe({ type: 'layout-shift', buffered: true })
   })
   for (const [state, path] of [['index', ''], ['detail', 'trip/oregon-coast-loop']]) {
@@ -61,7 +61,7 @@ test('captures viewports and measures cold navigation', async ({ page, browserNa
         const fcp = performance.getEntriesByName('first-contentful-paint')[0]
         const resources = performance.getEntriesByType('resource')
         return {
-          ...globalThis.__milemarkPaint,
+          ...globalThis.__atlasPaint,
           fcp: fcp?.startTime ?? null,
           domContentLoaded: nav.domContentLoadedEventEnd,
           transferBytes: nav.transferSize + resources.reduce((total, resource) => total + resource.transferSize, 0),

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 test('index map covers load locally and preserve journey selection', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.addInitScript(() => localStorage.setItem('milemark.language', 'en'))
+  await page.addInitScript(() => localStorage.setItem('atlas.language', 'en'))
   await page.route(/^https:\/\//, route => route.abort())
   await page.goto('./')
   const cards = page.locator('.journey__card')

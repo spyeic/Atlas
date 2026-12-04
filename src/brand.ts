@@ -26,7 +26,7 @@ export type Brand = {
 }
 
 export const brand: Brand = {
-  name: 'Milemark',
+  name: 'Road Atlas',
   tagline: 'A personal atlas of roads taken',
   edition: 'United States · Field Edition',
   keeper: '',
@@ -37,5 +37,5 @@ export const brand: Brand = {
   accent: '#0b5fd0',
   demoNotice:
     'Sample journeys. These routes, stories and photographs are demonstration content, not a record of real travel.',
-  colophon: 'Set in Instrument Serif, Newsreader and IBM Plex Mono. Basemap data credited on the map.',
+  colophon: 'Set in Newsreader, Cabin and IBM Plex Mono. Basemap data credited on the map.',
 }

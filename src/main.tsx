@@ -5,7 +5,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 
 const root = document.getElementById('root')
-if (!root) throw new Error('Milemark requires a root element.')
+if (!root) throw new Error('Road Atlas requires a root element.')
 
 createRoot(root).render(
   <StrictMode>

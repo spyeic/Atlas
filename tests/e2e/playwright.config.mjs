@@ -1,8 +1,8 @@
 import { defineConfig } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 
-const baseURL = process.env.MILEMARK_BASE_URL ?? 'http://127.0.0.1:4173'
-const browsers = (process.env.MILEMARK_BROWSERS ?? 'chromium,firefox,webkit').split(',')
+const baseURL = process.env.ATLAS_BASE_URL ?? 'http://127.0.0.1:4173'
+const browsers = (process.env.ATLAS_BROWSERS ?? 'chromium,firefox,webkit').split(',')
 
 export default defineConfig({
   testDir: '.',
@@ -19,7 +19,7 @@ export default defineConfig({
   },
   // Headless Chromium needs SwiftShader for WebGL so the vector map, not its fallback, is under test.
   projects: browsers.map((browserName) => ({ name: browserName, use: { browserName, ...(browserName === 'chromium' ? { launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] } } : {}) } })),
-  webServer: process.env.MILEMARK_BASE_URL ? undefined : {
+  webServer: process.env.ATLAS_BASE_URL ? undefined : {
     command: 'npm run preview -- --host 127.0.0.1 --port 4173 --strictPort',
     cwd: fileURLToPath(new URL('../..', import.meta.url)),
     url: baseURL,

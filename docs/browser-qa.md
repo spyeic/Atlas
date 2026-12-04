@@ -12,7 +12,7 @@ npm test
 npm run test:e2e
 ```
 
-The suite starts Vite Preview on loopback port 4173. Chromium runs with SwiftShader WebGL flags so the vector map, not its fallback, is tested. The vector map tests need network access to OpenFreeMap and the terrain tiles. One test aborts those requests to exercise the offline overview fallback, and another removes WebGL. Set `MILEMARK_BASE_URL` to test an existing deployment, with a trailing slash for a subdirectory deployment. Set `MILEMARK_BROWSERS=chromium,webkit` to select installed engines. The Chromium project captures the reference screenshots and paint timings.
+The suite starts Vite Preview on loopback port 4173. Chromium runs with SwiftShader WebGL flags so the vector map, not its fallback, is tested. The vector map tests need network access to OpenFreeMap and the terrain tiles. One test aborts those requests to exercise the offline overview fallback, and another removes WebGL. Set `ATLAS_BASE_URL` to test an existing deployment, with a trailing slash for a subdirectory deployment. Set `ATLAS_BROWSERS=chromium,webkit` to select installed engines. The Chromium project captures the reference screenshots and paint timings.
 
 ## Evidence
 

@@ -78,7 +78,7 @@ const section = (page) => page.getByRole('region', { name: /Private photographs|
 test.beforeAll(async () => { sealed ??= await seal() })
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => { if (!localStorage.getItem('milemark.language')) localStorage.setItem('milemark.language', 'en') })
+  await page.addInitScript(() => { if (!localStorage.getItem('atlas.language')) localStorage.setItem('atlas.language', 'en') })
   const errors = []
   pageErrors.set(page, errors)
   const cancelledTile = /(elevation-tiles-prod|tiles\.openfreemap\.org).*access control checks/
@@ -282,7 +282,7 @@ test('keyboard, focus and the dark ground close the dialog as before', async ({ 
 
 for (const language of ['en', 'zh-CN']) {
   test(`axe WCAG 2.2 A/AA in the open dialog: ${language}`, async ({ page }, info) => {
-    await page.addInitScript((value) => localStorage.setItem('milemark.language', value), language)
+    await page.addInitScript((value) => localStorage.setItem('atlas.language', value), language)
     await unlock(page)
     await section(page).getByRole('button', { name: /a 4:1 panorama/ }).click()
     const dialog = page.locator('dialog.lightbox')
@@ -322,7 +322,7 @@ const visibleText = (locator) => locator.evaluate((root) => {
 
 for (const [language, words] of [['en', ['Private photographs', 'Password', 'Unlock']], ['zh-CN', ['私密照片', '密码', '解锁']]]) {
   test(`the locked section is a heading and one row: ${language}`, async ({ page }, info) => {
-    await page.addInitScript((value) => localStorage.setItem('milemark.language', value), language)
+    await page.addInitScript((value) => localStorage.setItem('atlas.language', value), language)
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
       await page.setViewportSize(viewport)
       await page.goto(`./trip/${tripId}`)

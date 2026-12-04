@@ -5,11 +5,11 @@ const coast = 'trip/oregon-coast-loop'
 const homeLink = (page) => page.getByRole('link', { name: /Oregon Coast Loop/ }).first()
 const heading = (page, name) => page.getByRole('heading', { name, exact: true })
 const mapBadge = (page, name) => page.getByRole('button', { name: new RegExp(name + '$') })
-const mapIdle = (page) => expect(page.locator('.mm-map[data-idle]')).toBeAttached({ timeout: 20_000 })
+const mapIdle = (page) => expect(page.locator('.vector-map[data-idle]')).toBeAttached({ timeout: 20_000 })
 const pageErrors = new WeakMap()
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => { if (!localStorage.getItem('milemark.language')) localStorage.setItem('milemark.language', 'en') })
+  await page.addInitScript(() => { if (!localStorage.getItem('atlas.language')) localStorage.setItem('atlas.language', 'en') })
   const errors = []
   pageErrors.set(page, errors)
   // WebKit reports a third-party map tile fetch that the map cancels mid-flight (a fast camera change or
@@ -107,7 +107,7 @@ test('keyboard can pan the map and leave the map controls', async ({ page }) => 
   await page.goto('./')
   const canvas = page.locator('.maplibregl-canvas')
   await mapIdle(page)
-  const pin = page.locator('.mm-pin-anchor').first()
+  const pin = page.locator('.vector-map__pin-anchor').first()
   await canvas.focus()
   await expect(canvas).toBeFocused()
   const initial = await pin.evaluate((element) => element.style.transform)
@@ -120,10 +120,10 @@ test('keyboard can pan the map and leave the map controls', async ({ page }) => 
 test('keyboard activation of an itinerary with reduced motion', async ({ page, browserName }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.addInitScript(() => {
-    globalThis.__milemarkTransitions = 0
+    globalThis.__atlasTransitions = 0
     const original = document.startViewTransition
     if (original) document.startViewTransition = (...args) => {
-      globalThis.__milemarkTransitions++
+      globalThis.__atlasTransitions++
       return original.apply(document, args)
     }
   })
@@ -136,7 +136,7 @@ test('keyboard activation of an itinerary with reduced motion', async ({ page, b
   await page.keyboard.press('Enter')
   await expect(heading(page, 'Oregon Coast Loop')).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Itinerary' })).toBeVisible()
-  expect(await page.evaluate(() => globalThis.__milemarkTransitions)).toBe(0)
+  expect(await page.evaluate(() => globalThis.__atlasTransitions)).toBe(0)
 })
 
 test('the journey bar keeps the way back to the index once it is stuck', async ({ page }) => {

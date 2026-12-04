@@ -8,9 +8,14 @@
       atlasBase.href = location.pathname.replace(/\/trip\/[^/]+(?:\/day\/[^/]+)?(?:\/stop\/[^/]+)?\/?$/, '/').replace(/index\.html$/, '')
       document.head.append(atlasBase)
       try {
-        if (localStorage.getItem('milemark.language') === 'en') document.documentElement.lang = 'en'
+        // milemark.language is the key from the project's former name; src/language.ts reads it the same way.
+        if ((localStorage.getItem('atlas.language') ?? localStorage.getItem('milemark.language')) === 'en') document.documentElement.lang = 'en'
       } catch { /* Use the default language when storage is unavailable. */ }
     </script>
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/atlas-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/atlas-32.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/icons/atlas-512.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/atlas-180.png">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description" content="An interactive personal atlas of road trips, photographs and daily field notes.">
     <style>

@@ -1,4 +1,4 @@
-Milemark cartography
+Road Atlas cartography
 
 Coastlines, lakes, rivers, boundaries, roads and populated places are drawn from Natural Earth (public domain).
 https://www.naturalearthdata.com/about/terms-of-use/

@@ -215,11 +215,11 @@ export default function VectorMap(props: Props) {
     const made: Pin[] = []
     const add = (id: string, at: Coordinate, label: string, html: string, priority: number, kind: 'trip' | 'stop', activate: () => void, hover: (on: boolean) => void) => {
       const anchor = document.createElement('div')
-      anchor.className = 'mm-pin-anchor'
+      anchor.className = 'vector-map__pin-anchor'
       anchor.dataset.kind = kind
       const button = document.createElement('button')
       button.type = 'button'
-      button.className = 'mm-pin'
+      button.className = 'vector-map__pin'
       button.innerHTML = html
       button.addEventListener('click', (event) => { event.stopPropagation(); activate() })
       button.addEventListener('pointerenter', () => hover(true))
@@ -336,8 +336,8 @@ export default function VectorMap(props: Props) {
 
   const step = (delta: number) => map && map.stop().zoomTo(map.getZoom() + delta, { duration: reducedMotion() ? 0 : 250 })
   return <>
-    <div className="mm-map" ref={container} role="region" aria-label={t('Journey map', '旅行地图')} />
-    <div className="mm-tools" role="group" aria-label={t('Map controls', '地图工具')}>
+    <div className="vector-map" ref={container} role="region" aria-label={t('Journey map', '旅行地图')} />
+    <div className="vector-map__tools" role="group" aria-label={t('Map controls', '地图工具')}>
       <button type="button" aria-label={t('Zoom in', '放大')} title={t('Zoom in', '放大')} onClick={() => step(1)} disabled={zoom >= 18}>+</button>
       <button type="button" aria-label={t('Zoom out', '缩小')} title={t('Zoom out', '缩小')} onClick={() => step(-1)} disabled={zoom <= 1}>−</button>
       <button type="button" aria-label={t('Reset map view', '还原地图视野')} title={t('Reset map view', '还原地图视野')} onClick={() => fitRef.current(true)}>

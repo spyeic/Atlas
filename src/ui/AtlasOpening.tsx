@@ -76,7 +76,7 @@ function measure(trips: Trip[]): Geometry | null {
 
 /** The vector map has drawn its first full frame, or the bundled overview map is showing. */
 function mapIsReady() {
-  const frame = document.querySelector<HTMLElement>('.mapframe .mm-frame')
+  const frame = document.querySelector<HTMLElement>('.mapframe .journey-map')
   return frame?.dataset.ready === 'true'
 }
 

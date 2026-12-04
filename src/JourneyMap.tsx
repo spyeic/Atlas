@@ -24,7 +24,7 @@ export default function JourneyMap(props: MapProps) {
     setMode({ kind: 'overview', reason })
   }
 
-  return <div className="mm-frame" data-engine={mode.kind} data-ready={!loading || undefined}>
+  return <div className="journey-map" data-engine={mode.kind} data-ready={!loading || undefined}>
     <Suspense fallback={null}>
       {mode.kind === 'vector'
         ? <VectorMap {...props} onReady={ready} onFail={fallback} />
@@ -34,7 +34,7 @@ export default function JourneyMap(props: MapProps) {
       <span className="atlas-compass" aria-hidden="true" />
       <span>{t('Opening the atlas…', '正在展开地图…')}</span>
     </div>}
-    {!loading && mode.kind === 'overview' && <p className="mm-fallback" role="status">
+    {!loading && mode.kind === 'overview' && <p className="journey-map__fallback" role="status">
       {mode.reason === 'webgl'
         ? t('This browser cannot draw the detailed map, so the overview map is shown.', '此浏览器无法显示详细地图，已切换为概览地图。')
         : t('The detailed map could not load, so the offline overview map is shown.', '详细地图暂时无法加载，已切换为离线概览地图。')}

@@ -107,8 +107,8 @@ export function addBasemap(map: L.Map, onError: () => void, onReady: () => void)
     }
   }
   map.on('moveend resize',drawLabels)
-  window.addEventListener('milemark-language', drawLabels)
+  window.addEventListener('atlas-language', drawLabels)
   drawLabels()
   map.attributionControl.addAttribution('<a href="'+asset('credits.txt')+'" target="_blank" rel="noopener">Natural Earth · Mapzen</a>')
-  return () => { active=false; window.removeEventListener('milemark-language',drawLabels); map.off('moveend resize',drawLabels) }
+  return () => { active=false; window.removeEventListener('atlas-language',drawLabels); map.off('moveend resize',drawLabels) }
 }

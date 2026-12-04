@@ -68,7 +68,7 @@ const unlocking = { timeout: 20_000 }
 test.beforeAll(async () => { sealed ??= await seal() })
 
 test.beforeEach(async ({ page }) => {
-  await page.addInitScript(() => { if (!localStorage.getItem('milemark.language')) localStorage.setItem('milemark.language', 'en') })
+  await page.addInitScript(() => { if (!localStorage.getItem('atlas.language')) localStorage.setItem('atlas.language', 'en') })
   const errors = []
   pageErrors.set(page, errors)
   const cancelledTile = /(elevation-tiles-prod|tiles\.openfreemap\.org).*access control checks/
@@ -198,7 +198,7 @@ test('a wrong password is refused, the right one shows the photographs, and they
 })
 
 test('Chinese labels, and a language change keeps the form and its error', async ({ page }) => {
-  await page.addInitScript(() => localStorage.setItem('milemark.language', 'zh-CN'))
+  await page.addInitScript(() => localStorage.setItem('atlas.language', 'zh-CN'))
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(trip)
   const url = page.url()

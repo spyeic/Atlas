@@ -20,3 +20,15 @@ test('opens in Chinese and preserves a deep link across language changes and rel
   await expect(page.getByRole('button', {name:'Otter Rock', exact:true})).toHaveAttribute('aria-pressed', 'true')
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
 })
+
+test('keeps an English choice saved under the former Milemark key', async ({page}) => {
+  await page.addInitScript(() => { if (!sessionStorage.getItem('seeded')) { localStorage.setItem('milemark.language', 'en'); sessionStorage.setItem('seeded', '1') } })
+  await page.goto('./')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  const languages = page.getByRole('group', {name:'Language'})
+  await expect(languages.getByRole('button', {name:'EN', exact:true})).toHaveAttribute('aria-pressed', 'true')
+  await languages.getByRole('button', {name:'中文', exact:true}).click()
+  expect(await page.evaluate(() => [localStorage.getItem('atlas.language'), localStorage.getItem('milemark.language')])).toEqual(['zh-CN', null])
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+})

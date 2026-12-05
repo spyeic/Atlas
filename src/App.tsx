@@ -1,10 +1,9 @@
-import { chineseTrip } from './localized-trips'
 import { language, setLanguage, type Language, t } from './language'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { flushSync } from 'react-dom'
 import JourneyMap from './JourneyMap'
 import { brand } from './brand'
-import { issues, trips as originals } from './data'
+import { issues, trips } from './data'
 import Colophon from './ui/Colophon'
 import AtlasOpening from './ui/AtlasOpening'
 import Masthead from './ui/Masthead'
@@ -13,14 +12,12 @@ import TripIndex from './ui/TripIndex'
 import { useAtlasRoute } from './ui/useAtlasRoute'
 import './styles.css'
 
-const chineseTrips = originals.map(chineseTrip)
-const hasDemo = originals.some((t) => t.demo)
+const hasDemo = trips.some((t) => t.demo)
 
 export default function App() {
   const [locale, setLocale] = useState(language)
-  const trips = locale === 'en' ? originals : chineseTrips
   const changeLanguage = (value: Language) => {
-    if (value === language) return
+    if (value === locale) return
     const apply = () => {
       setLanguage(value)
       setLocale(value)
@@ -47,7 +44,7 @@ export default function App() {
   useEffect(() => {
     const parts = [stop?.name, day && !stop ? t(`Day ${route.day! + 1}`, `第 ${route.day! + 1} 天`) : null, trip?.title, brand.name].filter(Boolean)
     document.title = parts.join(' · ')
-  }, [trip, day, stop, route.day])
+  }, [trip, day, stop, route.day, locale])
 
   // Hover belongs to whatever is under the pointer now; a navigation resets it.
   useEffect(() => { setHoverId(null); setHoverStopId(null) }, [route.tripId])
@@ -84,7 +81,7 @@ export default function App() {
     if (stop) setAnnouncement(`${stop.name}${route.day !== null ? t(`, day ${route.day + 1}`, `，第 ${route.day + 1} 天`) : ''}`)
     else if (day) setAnnouncement(t(`Day ${route.day! + 1}: ${day.title}`, `第 ${route.day! + 1} 天 · ${day.title}`))
     else setAnnouncement(t(`Whole route of ${trip.title}`, `${trip.title}全程`))
-  }, [trip, day, stop, route.day, route.tripId])
+  }, [trip, day, stop, route.day, route.tripId, locale])
 
   // Escape steps out one level: stop → day → whole trip.
   useEffect(() => {

@@ -246,7 +246,6 @@ export default function VectorMap(props: Props) {
         const ends = index === 0 || index === trip.stops.length - 1
         labels.push(add(s.id, s.coordinates, s.name, (overnight.has(s.id) ? MOON : '') + text(s.name), (ends ? 2 : 0) + (overnight.has(s.id) ? 1 : 0), 'stop',
           () => latest.current.onStop(s.id), (on) => latest.current.onHoverStop?.(on ? s.id : null)))
-        if (overnight.has(s.id)) made.at(-1)!.button.title = t('Overnight', '过夜')
       }
     }
     pins.current = made
@@ -264,6 +263,15 @@ export default function VectorMap(props: Props) {
     tidy()
     return () => { cancelAnimationFrame(pending); map.off('move', tidy); for (const p of made) p.marker.remove(); pins.current = [] }
   }, [map, trips, trip])
+
+  const overnightTitle = t('Overnight', '过夜')
+  useEffect(() => {
+    if (!trip) return
+    const overnight = new Set(trip.days.slice(0, -1).map(d => d.stopIds.at(-1)))
+    for (const pin of pins.current) {
+      if (overnight.has(pin.id)) pin.button.title = overnightTitle
+    }
+  }, [map, trip, overnightTitle])
 
   // Pill state follows the route, the open day and the hovered card.
   useEffect(() => {

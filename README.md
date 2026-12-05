@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-Road Atlas is a personal road trip atlas. Follow a route on the map, open a stop to read the day's notes, or browse the trip's photographs. The index lists the newest trip first. Readers can list the oldest or longest first instead, and the browser remembers that choice. The interface supports Chinese and English. Place names keep their original spelling.
+Road Atlas is a personal road trip atlas. Follow a route on the map, open a stop to read the day's notes, or browse the trip's photographs. The index lists the newest trip first. Readers can list the oldest or longest first instead, and the browser remembers that choice. The interface supports Chinese and English. Trip content stays in its original language in both interfaces.
 
 ## Run and deploy
 

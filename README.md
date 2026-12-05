@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The atlas is at `/` and the map style demo is at `/demo/`. The detailed map streams online tiles. A bundled overview is available when WebGL or the tile service is unavailable.
+Open the local URL printed by Vite. The atlas is at `/`. The detailed map streams online tiles. A bundled overview is available when WebGL or the tile service is unavailable.
 
 Run `npm run typecheck`, `npm run lint`, and `npm test` to check your changes. Build with `npm run build` and inspect the result with `npm run preview`. Publish the contents of `dist/` to a static HTTPS host with directory indexes so direct links to trips and stops work. Rebuild after changing trip content.
 
@@ -25,7 +25,7 @@ Run `npm run typecheck`, `npm run lint`, and `npm test` to check your changes. B
 
 ### Public photos
 
-The owner supplied the Florida Keys and Sedona / Monument Valley photographs. Demo photos of Big Sur, Monument Valley, and Bridal Veil Falls are by Andrew A, Roberto Shumski, and Tanya Nevidoma respectively. [Unsplash License](https://unsplash.com/license)
+The owner supplied the Florida Keys and Sedona / Monument Valley photographs.
 
 Store photos under `content/photos/<trip-id>/`. Name a stop's representative photo after the place and put it in that day's folder, such as `d1/sedona.webp`. Put additional public photos in `all/001.webp`, `all/002.webp`, and so on.
 

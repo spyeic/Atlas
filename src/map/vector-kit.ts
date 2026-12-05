@@ -1,6 +1,6 @@
 import type { ExpressionSpecification, FilterSpecification, SourceSpecification } from 'maplibre-gl'
 
-/** Shared building blocks for the MapLibre maps: the homepage atlas and the style comparison page. */
+/** MapLibre building blocks for the atlas. */
 
 export type Lang = 'zh-CN' | 'en'
 

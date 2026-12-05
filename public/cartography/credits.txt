@@ -17,4 +17,4 @@ https://github.com/tilezen/joerd/blob/master/docs/attribution.md
 Detailed online street maps © OpenStreetMap contributors, under the Open Database License.
 https://www.openstreetmap.org/copyright
 
-Demo road geometry © OpenStreetMap contributors (ODbL), routed with OSRM. Southwest and Northwest routing service: https://routing.openstreetmap.de/
+Reconstructed driving routes use OpenStreetMap data (ODbL) and OSRM. Routing service: https://routing.openstreetmap.de/

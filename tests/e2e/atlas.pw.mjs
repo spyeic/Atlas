@@ -282,13 +282,6 @@ test('without WebGL the overview map keeps routes and markers usable', async ({ 
   await expect(heading(page, 'Oregon Coast Loop')).toBeVisible()
 })
 
-test('style comparison page still opens all three options', async ({ page }) => {
-  await page.goto('./map-options.html')
-  await expect(page).toHaveURL(/\/demo\/index\.html$/)
-  await expect(page.locator('.mo-panel')).toHaveCount(3)
-  await expect(page.locator('.mo-panel .maplibregl-canvas')).toHaveCount(3)
-})
-
 test.describe('mobile with touch input', () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
 

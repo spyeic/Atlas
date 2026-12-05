@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-打开 Vite 在终端中显示的地址。`/` 是旅行地图集，`/demo/` 可以并排比较三种地图样式。详细地图在线加载瓦片；当浏览器不支持 WebGL 或瓦片服务不可用时，页面会显示随站点打包的概览地图。
+打开 Vite 在终端中显示的地址。`/` 是旅行地图集。详细地图在线加载瓦片；当浏览器不支持 WebGL 或瓦片服务不可用时，页面会显示随站点打包的概览地图。
 
 运行 `npm run typecheck`、`npm run lint` 和 `npm test` 检查改动。用 `npm run build` 构建，再用 `npm run preview` 预览。将 `dist/` 的内容发布到支持目录索引的 HTTPS 静态服务器，旅行和停靠点的链接就可以直接打开。更新行程后需要重新构建。
 
@@ -25,7 +25,7 @@ npm run dev
 
 ### 公开照片
 
-Florida Keys 和 Sedona / Monument Valley 的行程照片由项目所有者提供。Big Sur、Monument Valley 和 Bridal Veil Falls 的演示照片分别由 Andrew A、Roberto Shumski 和 Tanya Nevidoma 拍摄，使用 [Unsplash 许可](https://unsplash.com/license)。
+Florida Keys 和 Sedona / Monument Valley 的行程照片由项目所有者提供。
 
 每段行程的照片放在 `content/photos/<trip-id>/`。停靠点代表照以地名命名，放入对应天数的目录，例如第一天的 `d1/sedona.webp`。其他公开照片依次放入 `all/001.webp`、`all/002.webp` 等。
 

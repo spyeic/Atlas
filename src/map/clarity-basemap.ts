@@ -3,8 +3,7 @@ import { all, demSource, FONT, is, isLine, isPoint, isPolygon, roadFilter, ROAD_
 
 /**
  * Clarity: bright, quiet geography in the manner of a modern phone map — soft relief, saturated
- * water, green parks, white streets with golden highways. Shared by the homepage atlas and option A
- * of the style comparison page, so both draw exactly the same cartography.
+ * water, green parks, white streets with golden highways.
  */
 export const CLARITY = {
   land: '#f4f2ed', water: '#9fd1f5', waterLabel: '#3f7fb5', park: '#c6e5b8', wood: '#d7eacb',

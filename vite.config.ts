@@ -22,12 +22,7 @@ export default defineConfig({
     },
   },
   build: {
-    // Only the style comparison page loads the vector map engine (~1.1 MB, ~330 kB gzip).
     chunkSizeWarningLimit: 1250,
-    rollupOptions: {
-      // The style comparison is a separate page so the atlas bundle stays free of the vector map engine.
-      input: { main: resolve(import.meta.dirname, 'index.html'), options: resolve(import.meta.dirname, 'demo/index.html') },
-    },
   },
   plugins: [
     react(),

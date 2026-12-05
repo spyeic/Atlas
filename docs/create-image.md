@@ -6,8 +6,8 @@ A trip can have two kinds of photos. **Public photos** are WebP files under `con
 
 - **Find the trip.** Read `properties.id` from the trip’s file in `content/trips/`. The photo folder and the album must use exactly this ID. If the trip does not exist yet, create it first with the [trip guide](create-trip.md).
 - **Sort the photos.** Establish which photos are public and which belong in the private album. For each public photo, establish whether it represents a stop and which one. Ask the owner when the request does not say. Never put a private photo in a public folder, not even temporarily.
-- **Check the tools.** Conversion needs macOS with the Xcode Command Line Tools (`swift --version`; install with `xcode-select --install`) and libwebp (`cwebp -version`; install with `brew install webp`).
-- **Keep work files in `temp/`.** The repository ignores `temp/`. Copy originals and intermediate PNG files there, never into `content/`.
+- **Check the tools.** Run `npm ci`. The photo scripts use sharp, which runs on macOS, Windows and Linux with no other installs. They accept JPEG, PNG, WebP, AVIF and TIFF but not HEIC. If an original is HEIC, ask the owner to export it as JPEG. Do not convert it some other way.
+- **Keep originals in `temp/`.** The repository ignores `temp/`. Copy originals there, never into `content/`.
 
 ## 1. Public photos
 
@@ -28,26 +28,22 @@ All paths are relative to `content/photos/`.
 
 ### Convert the photos
 
-Existing public photos are WebP at 1920 pixels on the long edge, upright, with only a colour profile and no location or camera metadata. Convert each new camera image the same way with the project’s resize script and `cwebp`. Run the commands from the repository root:
+Public photos are WebP at 1920 pixels on the long edge, upright, with only a colour profile and no location or camera metadata. Convert new camera images with `scripts/prepare-public-photos.mjs` from the repository root. Pass any number of `input output.webp` pairs and quote paths that contain spaces:
 
 ```sh
-mkdir -p temp/TRIP_ID/public content/photos/TRIP_ID/d1
-swift scripts/resize-photos.swift 1920 \
-  ~/Pictures/IMG_0101.HEIC temp/TRIP_ID/public/bell-rock.png \
-  ~/Pictures/IMG_0102.HEIC temp/TRIP_ID/public/001.png
-cwebp -quiet -q 82 -m 6 -sharp_yuv -metadata icc \
-  temp/TRIP_ID/public/bell-rock.png -o content/photos/TRIP_ID/d1/bell-rock.webp
+node scripts/prepare-public-photos.mjs \
+  "temp/TRIP_ID/bell rock.jpg" content/photos/TRIP_ID/d1/bell-rock.webp \
+  temp/TRIP_ID/IMG_0102.jpg content/photos/TRIP_ID/all/001.webp
 ```
 
-- `resize-photos.swift` takes the long edge, then any number of `input output.png` pairs. It reads HEIC, JPEG, PNG, WebP, AVIF and TIFF. It applies the stored rotation and scales with a Lanczos filter, but never enlarges a photo. It writes the colour profile and nothing else.
-- Run `cwebp` once for each PNG file. `-metadata icc` keeps only the colour profile.
-- Delete `temp/TRIP_ID/public/` after you check the results.
+- The script applies the stored rotation, scales with a Lanczos filter without ever enlarging a photo, and encodes WebP at quality 82. It keeps the colour profile and drops all other metadata. It creates missing folders.
+- It checks every pair before it converts anything. It refuses HEIC input, outputs that do not end in `.webp`, and outputs that already exist, so published files are never replaced. To redo a new file, delete it first.
+- `--max-edge` and `--quality` change the defaults. Keep them for trip photos.
 
 ### Check every result
 
+- The script prints each output’s pixel size. The long edge should be 1920 pixels, or smaller if the original was smaller.
 - Open each WebP and look at it. The photo must be upright and sharp, with no unexpected crop.
-- Run `webpmux -info <file>`. The only feature listed should be `ICC profile`, with no `EXIF` or `XMP`.
-- Run `sips -g pixelWidth -g pixelHeight <file>`. The long edge should be 1920 pixels, or smaller if the original was smaller.
 
 ### Reference the photos in the GeoJSON
 
@@ -77,7 +73,7 @@ The sealing script rebuilds the whole album on every run. It replaces any existi
 
 ### Prepare the folder
 
-1. Copy the originals into `temp/<trip-id>/`. Accepted formats are HEIC, JPEG, PNG, WebP, AVIF and TIFF.
+1. Copy the originals into `temp/<trip-id>/`. Accepted formats are JPEG, PNG, WebP, AVIF and TIFF. The script stops if the folder holds a HEIC file, so ask the owner to export any HEIC photos as JPEG.
 2. The folder must hold **every** photo in the album, not only the new ones. To add photos to an existing album, keep the earlier originals in the folder. If they are gone, tell the owner before sealing, because sealing would drop them from the album.
 3. The album shows photos in file-name order, with numbers compared by value, so `IMG_2` comes before `IMG_10`. To change the order, rename the copies in `temp/`, for example by adding a `01-` prefix. Never rename the owner’s originals.
 4. Private photos have no `alt` or `caption`. The page names them by position, such as “Private photograph 3 of 6”.
@@ -89,12 +85,10 @@ The owner enters the album password. **Do not ask for it and do not handle it.**
 Give the owner this command to run in their own terminal from the repository root, with `TRIP_ID` replaced:
 
 ```sh
-read -rs atlas_photo_password
-printf '%s' "$atlas_photo_password" | node scripts/encrypt-private-photos.mjs TRIP_ID temp/TRIP_ID
-unset atlas_photo_password
+node scripts/encrypt-private-photos.mjs TRIP_ID temp/TRIP_ID
 ```
 
-The first line waits for the password without showing it. The script checks that the trip ID exists, then makes each photo upright, scales it to 2560 pixels on the long edge, and encodes WebP at quality 82 without location or camera metadata. `--max-edge` and `--quality` change those settings. It prints one line per photo and writes `content/photos/<trip-id>/private/album.sealed`. Its intermediate files go to a system temporary folder that it removes afterwards.
+It works the same in a macOS terminal and in Windows PowerShell. The script checks the trip ID and the folder, then asks for the password twice without showing it. It makes each photo upright, scales it to 2560 pixels on the long edge, and encodes WebP at quality 82 without location or camera metadata. `--max-edge` and `--quality` change those settings. It prints one line per photo and writes `content/photos/<trip-id>/private/album.sealed`. The prepared photos stay in memory, and the sealed album is the only file it writes.
 
 ### Check the result
 

@@ -1,27 +1,26 @@
 // Seals every photograph in a folder into content/photos/<trip-id>/private/album.sealed.
 //
-//   printf '%s' "$password" | node scripts/encrypt-private-photos.mjs <trip-id> <folder> [--max-edge 2560] [--quality 82]
+//   node scripts/encrypt-private-photos.mjs <trip-id> <folder> [--max-edge 2560] [--quality 82]
 //
-// The folder holds the photographs (HEIC, JPEG, PNG, WebP, AVIF or TIFF). They are shown in file-name order, with
-// numbers compared by value (IMG_2 before IMG_10); rename files to reorder them. Private photographs carry no alt
-// text or captions: the trip page names each one by its place in the set.
+// Run in a terminal, it asks for the album password twice without showing it. Automation can pipe the password on
+// stdin instead. Works on macOS, Windows and Linux after `npm ci`.
 //
-// Each photograph is turned upright, shrunk to the maximum long edge with a Lanczos filter, and encoded as WebP that
-// keeps only its colour profile, so location and camera metadata are dropped. Needs macOS with the Xcode Command Line
-// Tools (`swift`) and libwebp (`cwebp`, from `brew install webp`). The resized copies stay in a private temporary
-// folder that is removed afterwards; the sealed album is the only file written into the project.
-import { execFile } from 'node:child_process'
+// The folder holds the photographs (JPEG, PNG, WebP, AVIF or TIFF; HEIC must be exported as JPEG first). They are
+// shown in file-name order, with numbers compared by value (IMG_2 before IMG_10); rename files to reorder them.
+// Private photographs carry no alt text or captions: the trip page names each one by its place in the set.
+//
+// Each photograph is prepared by scripts/photo-pipeline.mjs: turned upright, shrunk to the maximum long edge, and
+// encoded as WebP without location or camera metadata. The prepared copies stay in memory; the sealed album is the
+// only file written.
 import { randomBytes, webcrypto } from 'node:crypto'
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from 'node:fs/promises'
-import { availableParallelism, tmpdir } from 'node:os'
+import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { availableParallelism } from 'node:os'
 import { dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseArgs, promisify } from 'node:util'
-import { imageSize } from 'image-size'
+import { parseArgs } from 'node:util'
+import { heicHint, inParallel, isHeic, photoTypes, preparePhoto, wholeNumber } from './photo-pipeline.mjs'
 
-const run = promisify(execFile)
 const root = fileURLToPath(new URL('..', import.meta.url))
-const photoTypes = new Set(['.avif', '.heic', '.heif', '.jpeg', '.jpg', '.png', '.tif', '.tiff', '.webp'])
 const byName = new Intl.Collator('en', { numeric: true }).compare
 
 function fail(message) {
@@ -33,13 +32,11 @@ const { values: options, positionals: [tripId, folder] } = parseArgs({
   allowPositionals: true,
   options: { 'max-edge': { type: 'string', default: '2560' }, quality: { type: 'string', default: '82' } },
 })
-const maxEdge = Number(options['max-edge'])
-const quality = Number(options.quality)
 if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(tripId ?? '') || !folder) {
   fail('Usage: node scripts/encrypt-private-photos.mjs <trip-id> <folder> [--max-edge 2560] [--quality 82]')
 }
-if (!Number.isInteger(maxEdge) || maxEdge < 320) fail('--max-edge must be a whole number of pixels, at least 320.')
-if (!Number.isInteger(quality) || quality < 1 || quality > 100) fail('--quality must be a whole number from 1 to 100.')
+const maxEdge = wholeNumber(options['max-edge'], 'max-edge', 320)
+const quality = wholeNumber(options.quality, 'quality', 1, 100)
 
 // The trip must exist, so a typo cannot seal an album that no journey shows.
 const tripFiles = (await readdir(join(root, 'content/trips'))).filter(name => name.endsWith('.geojson'))
@@ -50,54 +47,63 @@ const tripIds = await Promise.all(tripFiles.map(async name => {
 if (!tripIds.includes(tripId)) fail(`No trip in content/trips has the ID "${tripId}".`)
 
 if (!(await stat(folder).catch(() => null))?.isDirectory()) fail(`${folder} is not a folder.`)
-const files = (await readdir(folder)).filter(name => photoTypes.has(extname(name).toLowerCase())).sort(byName)
+const names = await readdir(folder)
+const heic = names.filter(isHeic)
+if (heic.length) fail(`${heicHint}\n  ${heic.sort(byName).join('\n  ')}`)
+const files = names.filter(name => photoTypes.has(extname(name).toLowerCase())).sort(byName)
 if (!files.length) fail(`${folder} has no photographs (${[...photoTypes].join(', ')}).`)
 
-if (process.stdin.isTTY) fail('Pipe the album password on stdin (see the README).')
-const passwordChunks = []
-for await (const chunk of process.stdin) passwordChunks.push(chunk)
-const password = Buffer.concat(passwordChunks).toString('utf8').replace(/\r?\n$/, '')
+/** Reads one line from the terminal without echoing it. */
+function askHidden(prompt) {
+  return new Promise(done => {
+    let value = ''
+    const finish = () => {
+      process.stdin.off('data', onData)
+      process.stdin.setRawMode(false)
+      process.stdin.pause()
+      process.stderr.write('\n')
+    }
+    const onData = chunk => {
+      if (chunk.startsWith('\u001b')) return // arrow and other escape keys
+      for (const char of chunk) {
+        if (char === '\r' || char === '\n') {
+          finish()
+          done(value)
+          return
+        }
+        if (char === '\u0003') { // Ctrl+C
+          finish()
+          process.exit(130)
+        }
+        if (char === '\u007f' || char === '\b') value = [...value].slice(0, -1).join('')
+        else if (char >= ' ') value += char
+      }
+    }
+    process.stderr.write(prompt)
+    process.stdin.setEncoding('utf8')
+    process.stdin.setRawMode(true)
+    process.stdin.resume()
+    process.stdin.on('data', onData)
+  })
+}
+
+let password
+if (process.stdin.isTTY) {
+  password = await askHidden('Album password: ')
+  if (password && password !== await askHidden('Repeat the password: ')) fail('The passwords do not match.')
+} else {
+  const chunks = []
+  for await (const chunk of process.stdin) chunks.push(chunk)
+  password = Buffer.concat(chunks).toString('utf8').replace(/\r?\n$/, '')
+}
 if (!password) fail('Provide a nonempty password.')
 
-if (process.platform !== 'darwin') fail('Preparing photographs needs macOS (ImageIO and Core Image through `swift`).')
-for (const [tool, flag, hint] of [['swift', '--version', 'xcode-select --install'], ['cwebp', '-version', 'brew install webp']]) {
-  await run(tool, [flag]).catch(() => fail(`\`${tool}\` is not available. Install it with: ${hint}`))
-}
-
-/** Runs the tasks with at most `limit` of them at a time and returns their results in order. */
-async function inParallel(tasks, limit) {
-  const results = new Array(tasks.length)
-  let next = 0
-  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, async () => {
-    while (next < tasks.length) {
-      const index = next++
-      results[index] = await tasks[index]()
-    }
-  }))
-  return results
-}
-
-const work = await mkdtemp(join(tmpdir(), 'atlas-private-photos-'))
-let photos
-try {
-  const name = index => join(work, String(index + 1).padStart(3, '0'))
-  await run('swift', [
-    join(root, 'scripts/resize-photos.swift'), String(maxEdge),
-    ...files.flatMap((file, index) => [resolve(folder, file), `${name(index)}.png`]),
-  ], { maxBuffer: 16 << 20 })
-  const encoded = await inParallel(files.map((_, index) => async () => {
-    await run('cwebp', ['-quiet', '-q', String(quality), '-m', '6', '-sharp_yuv', '-metadata', 'icc',
-      `${name(index)}.png`, '-o', `${name(index)}.webp`])
-    return readFile(`${name(index)}.webp`)
-  }), availableParallelism())
-  photos = files.map((file, index) => {
-    const { width, height } = imageSize(encoded[index])
-    console.log(`  ${String(index + 1).padStart(3)}  ${file}  ${width}×${height}  ${Math.round(encoded[index].length / 1024)} KB`)
-    return { mime: 'image/webp', width, height, base64: encoded[index].toString('base64') }
-  })
-} finally {
-  await rm(work, { recursive: true, force: true })
-}
+const prepared = await inParallel(files.map(file => () => preparePhoto(resolve(folder, file), { maxEdge, quality })),
+  Math.min(4, availableParallelism())).catch(error => fail(error.message))
+const photos = prepared.map(({ data, width, height }, index) => {
+  console.log(`  ${String(index + 1).padStart(3)}  ${files[index]}  ${width}×${height}  ${Math.round(data.length / 1024)} KB`)
+  return { mime: 'image/webp', width, height, base64: data.toString('base64') }
+})
 
 const { subtle } = webcrypto
 const salt = randomBytes(16)

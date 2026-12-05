@@ -43,27 +43,31 @@ A trip can have public photos and a private album that needs a password. All pri
 
 ### Manually
 
+The photo scripts run on macOS and Windows once `npm ci` has installed the dependencies. They can't read HEIC, so export iPhone photos as JPEG first.
+
 #### Public photos
 
 Store photos under `content/photos/<trip-id>/`. Name a stop's representative photo after the place and put it in that day's folder, such as `d1/sedona.webp`. Put additional public photos in `all/001.webp`, `all/002.webp`, and so on.
 
-Convert camera images to WebP, upright, 1920 pixels on the long edge and without location metadata. The [photo guide](docs/create-image.md#convert-the-photos) has the commands.
+Convert each camera photo with the script below. It turns the photo upright, scales it to 1920 pixels on the long edge, and saves it as WebP without location data. List more `photo output` pairs to convert several at once.
+
+```sh
+node scripts/prepare-public-photos.mjs IMG_0101.jpg content/photos/TRIP_ID/d1/PLACE.webp
+```
 
 In the GeoJSON, photo paths are relative to `content/photos/`. Each photo has a `src`, descriptive `alt`, and optional `caption`. Reuse a stop photo's path in the gallery. The `photos` array sets viewing order. [Full naming rules](AGENTS.md#trip-photo-files)
 
 #### Private albums
 
-Copy the original photos (HEIC, JPEG, PNG, WebP, AVIF or TIFF) into a folder under the Git-ignored `temp/` folder, such as `temp/TRIP_ID/`. Every photo in the folder goes into the album in file-name order, and numbers in names are compared by value, so `IMG_2` comes before `IMG_10`. Rename files to change the order. Private photos need no alt text. The page names each one by its position, such as “Private photograph 3 of 6”.
+Copy the original photos (JPEG, PNG, WebP, AVIF or TIFF) into a folder under the Git-ignored `temp/` folder, such as `temp/TRIP_ID/`. Every photo in the folder goes into the album in file-name order, and numbers in names are compared by value, so `IMG_2` comes before `IMG_10`. Rename files to change the order. Private photos need no alt text. The page names each one by its position, such as “Private photograph 3 of 6”.
 
-From the project root in Bash or Zsh, replace `TRIP_ID` with the trip's actual ID. Enter the shared album password when the first command waits for input.
+From the project root, replace `TRIP_ID` with the trip's actual ID and run:
 
 ```sh
-read -rs atlas_photo_password
-printf '%s' "$atlas_photo_password" | node scripts/encrypt-private-photos.mjs TRIP_ID temp/TRIP_ID
-unset atlas_photo_password
+node scripts/encrypt-private-photos.mjs TRIP_ID temp/TRIP_ID
 ```
 
-The command needs macOS with the Xcode Command Line Tools and `cwebp` (`brew install webp`). It turns each photo upright, scales it to 2560 pixels on the long edge, and saves it as WebP at quality 82 without location or camera metadata. Use `--max-edge` and `--quality` to change those settings. It then creates or replaces `content/photos/<trip-id>/private/album.sealed`. Commit only the encrypted album.
+It asks for the shared album password twice and doesn't show what you type. It turns each photo upright, scales it to 2560 pixels on the long edge, and saves it as WebP at quality 82 without location or camera metadata. Use `--max-edge` and `--quality` to change those settings. It then creates or replaces `content/photos/<trip-id>/private/album.sealed`. Commit only the encrypted album.
 
 ### With an agent
 

@@ -43,27 +43,31 @@ Florida Keys、Sedona / Monument Valley 和 Cascades and California 的行程照
 
 ### 手动创建
 
+运行 `npm ci` 安装依赖后，照片脚本在 macOS 和 Windows 上都能用。脚本不支持 HEIC，iPhone 照片请先导出为 JPEG。
+
 #### 公开照片
 
 每段行程的照片放在 `content/photos/<trip-id>/`。停靠点代表照以地名命名，放入对应天数的目录，例如第一天的 `d1/sedona.webp`。其他公开照片依次放入 `all/001.webp`、`all/002.webp` 等。
 
-相机拍摄的照片要转正，缩放到长边 1920 像素，保存为 WebP，并去掉位置信息。具体命令见[照片指南](docs/create-image.md#convert-the-photos)。
+用下面的脚本转换相机照片。它会把照片转正，缩放到长边 1920 像素，保存为 WebP，并去掉位置信息。一次转换多张时，接着列出更多“照片 输出路径”即可。
+
+```sh
+node scripts/prepare-public-photos.mjs IMG_0101.jpg content/photos/TRIP_ID/d1/PLACE.webp
+```
 
 GeoJSON 中的照片路径相对于 `content/photos/`。每张照片填写路径 `src` 和描述画面内容的替代文字 `alt`，需要图注时再加 `caption`。停靠点和相册可以引用同一张照片，浏览顺序由 `photos` 数组决定。[完整命名规则](AGENTS.md#trip-photo-files)
 
 #### 私密相册
 
-把原始照片（HEIC、JPEG、PNG、WebP、AVIF 或 TIFF）复制到 Git 已忽略的 `temp/` 下的一个目录，例如 `temp/TRIP_ID/`。目录里的照片会全部按文件名顺序放进相册，文件名里的数字按大小比较，所以 `IMG_2` 排在 `IMG_10` 前面。想调整顺序就改文件名。私密照片不需要写替代文字，页面会按位置为每张照片命名，例如“私密照片，第 3 张，共 6 张”。
+把原始照片（JPEG、PNG、WebP、AVIF 或 TIFF）复制到 Git 已忽略的 `temp/` 下的一个目录，例如 `temp/TRIP_ID/`。目录里的照片会全部按文件名顺序放进相册，文件名里的数字按大小比较，所以 `IMG_2` 排在 `IMG_10` 前面。想调整顺序就改文件名。私密照片不需要写替代文字，页面会按位置为每张照片命名，例如“私密照片，第 3 张，共 6 张”。
 
-在项目根目录用 Bash 或 Zsh 执行以下命令，将 `TRIP_ID` 替换为实际行程 ID。第一行会等待你输入相册的共享密码，输入时屏幕不会显示字符。
+在项目根目录执行以下命令，将 `TRIP_ID` 替换为实际行程 ID：
 
 ```sh
-read -rs atlas_photo_password
-printf '%s' "$atlas_photo_password" | node scripts/encrypt-private-photos.mjs TRIP_ID temp/TRIP_ID
-unset atlas_photo_password
+node scripts/encrypt-private-photos.mjs TRIP_ID temp/TRIP_ID
 ```
 
-命令需要 macOS、Xcode Command Line Tools 和 `cwebp`（`brew install webp`）。它会把每张照片转正，缩放到长边 2560 像素，保存为质量 82 的 WebP，并去掉位置和相机信息。可以用 `--max-edge` 和 `--quality` 调整这两个设置。最后创建或替换 `content/photos/<trip-id>/private/album.sealed`。只提交这个加密相册。
+它会让你输入两次相册的共享密码，输入时屏幕不会显示字符。它会把每张照片转正，缩放到长边 2560 像素，保存为质量 82 的 WebP，并去掉位置和相机信息。可以用 `--max-edge` 和 `--quality` 调整这两个设置。最后创建或替换 `content/photos/<trip-id>/private/album.sealed`。只提交这个加密相册。
 
 ### 让 Agent 创建
 

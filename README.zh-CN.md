@@ -25,6 +25,8 @@ npm run dev
 
 ### 公开照片
 
+Florida Keys 和 Sedona / Monument Valley 的行程照片由项目所有者提供。Big Sur、Monument Valley 和 Bridal Veil Falls 的演示照片分别由 Andrew A、Roberto Shumski 和 Tanya Nevidoma 拍摄，使用 [Unsplash 许可](https://unsplash.com/license)。
+
 每段行程的照片放在 `content/photos/<trip-id>/`。停靠点代表照以地名命名，放入对应天数的目录，例如第一天的 `d1/sedona.webp`。其他公开照片依次放入 `all/001.webp`、`all/002.webp` 等。
 
 GeoJSON 中的照片路径相对于 `content/photos/`。每张照片填写路径 `src` 和描述画面内容的替代文字 `alt`，需要图注时再加 `caption`。停靠点和相册可以引用同一张照片，浏览顺序由 `photos` 数组决定。[完整命名规则](AGENTS.md#trip-photo-files)
@@ -45,4 +47,4 @@ unset atlas_photo_password
 
 网站上，行程的私密照片默认隐藏。在行程页面上按 <kbd>⌘</kbd> <kbd>K</kbd>（macOS）或 <kbd>Ctrl</kbd> <kbd>K</kbd>（Windows），私密区域就会出现，光标直接落在密码框里。再按一次就会隐藏并重新上锁，正在大图里看照片时也可以。可以在[品牌设置](src/brand.ts)的 `privateKey` 里换一个字母，设为空字符串则始终显示。手机也可以通过链接直接打开相册：在行程地址末尾加上 `?pwd=经过URL编码的密码`。页面读取后会从地址栏移除密码。拿到原始链接的人就拥有共享密码，托管服务的访问日志也可能记录首次请求。快捷键只是把区域藏起来，真正保护照片的是密码。所有私密相册共用一个密码，访客可在 HTTPS 或 localhost 下解锁，刷新页面或手动上锁后需要重新输入。曾经公开发布的副本和 Git 历史中的原图仍可被访问。
 
-开发参考：[品牌设置](src/brand.ts) · [项目约定](AGENTS.md) · [设计说明](docs/design-review.md) · [浏览器测试](docs/browser-qa.md) · [图片与地图署名](docs/credits.md#中文)。
+开发参考见[品牌设置](src/brand.ts)、[项目约定](AGENTS.md)、[浏览器测试](docs/browser-qa.md)和[路线重建说明](docs/trip-routes.md)。

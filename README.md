@@ -25,6 +25,8 @@ Run `npm run typecheck`, `npm run lint`, and `npm test` to check your changes. B
 
 ### Public photos
 
+The owner supplied the Florida Keys and Sedona / Monument Valley photographs. Demo photos of Big Sur, Monument Valley, and Bridal Veil Falls are by Andrew A, Roberto Shumski, and Tanya Nevidoma respectively. [Unsplash License](https://unsplash.com/license)
+
 Store photos under `content/photos/<trip-id>/`. Name a stop's representative photo after the place and put it in that day's folder, such as `d1/sedona.webp`. Put additional public photos in `all/001.webp`, `all/002.webp`, and so on.
 
 In the GeoJSON, photo paths are relative to `content/photos/`. Each photo has a `src`, descriptive `alt`, and optional `caption`. Reuse a stop photo's path in the gallery. The `photos` array sets viewing order. [Full naming rules](AGENTS.md#trip-photo-files)
@@ -45,4 +47,4 @@ The command needs macOS with the Xcode Command Line Tools and `cwebp` (`brew ins
 
 On the site, a journey's private photos stay hidden until you press <kbd>⌘</kbd> <kbd>K</kbd> on macOS or <kbd>Ctrl</kbd> <kbd>K</kbd> on Windows on its page. The section appears with the cursor in the password field. Press the shortcut again, even while viewing a photo, to hide the section and lock the photos. Change the letter with `privateKey` in [brand settings](src/brand.ts), or set it to an empty string to always show the section. On any device, append `?pwd=URL_ENCODED_PASSWORD` to a journey link to open its album directly. The page removes the password from the address bar after reading it. Anyone with the original link has the shared password, and the initial request can appear in hosting logs. The shortcut only hides the section; the password protects the photos. All private albums use the same password. On HTTPS or localhost, readers unlock photos in the current tab until they lock them again or reload. Previously published copies and files in Git history remain accessible.
 
-For contributors: [brand settings](src/brand.ts) · [project guidance](AGENTS.md) · [design notes](docs/design-review.md) · [browser testing](docs/browser-qa.md) · [Image and map credits](docs/credits.md).
+Contributor guides cover [brand settings](src/brand.ts), [project conventions](AGENTS.md), [browser testing](docs/browser-qa.md), and [route reconstruction](docs/trip-routes.md).

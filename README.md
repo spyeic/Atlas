@@ -19,19 +19,39 @@ Run `npm run typecheck`, `npm run lint`, and `npm test` to check your changes. B
 
 ## Add a trip
 
+### Manually
+
 1. Copy the [trip template](templates/trip.geojson) into `content/trips/`. Give it a unique lowercase slug as its `id` and name the file `YYYY-MM-DD-<id>.geojson`, or `<id>.geojson` if undated. The ID keeps the trip URL stable.
 2. Supply a GeoJSON `LineString` or `MultiLineString` in `[longitude, latitude]` order. Put the title and other metadata in the Feature's `properties`. Set `demo` to `false` for a real trip and keep it `true` for an illustrative one.
 3. Add dates, distance in kilometres, stops, or days as needed. Each day's `stopIds` refer to stops in the same trip. Use zero-based `segmentIndices` to associate route segments with a day. A route alone is enough to display an overview.
 
-### Public photos
+The [trip guide](docs/create-trip.md) explains every field.
 
-The owner supplied the Florida Keys and Sedona / Monument Valley photographs.
+### With an agent
+
+Give a coding agent, such as Claude Code or Codex, the dates and each day's stops in order. It follows the [trip guide](docs/create-trip.md), draws the route and runs the checks. For example:
+
+> Add my May 2–4, 2026 road trip. Day 1: San Francisco → Monterey → Big Sur. Day 2: Big Sur → San Luis Obispo. Day 3: San Luis Obispo → Los Angeles.
+
+Without a GPS track, the agent routes between the stops with OSRM on OpenStreetMap data, so the roads and mileage are estimates. [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)
+
+## Add photos
+
+The owner supplied the Florida Keys, Sedona / Monument Valley, and Cascades and California photographs.
+
+A trip can have public photos and a private album that needs a password. All private albums share one password.
+
+### Manually
+
+#### Public photos
 
 Store photos under `content/photos/<trip-id>/`. Name a stop's representative photo after the place and put it in that day's folder, such as `d1/sedona.webp`. Put additional public photos in `all/001.webp`, `all/002.webp`, and so on.
 
+Convert camera images to WebP, upright, 1920 pixels on the long edge and without location metadata. The [photo guide](docs/create-image.md#convert-the-photos) has the commands.
+
 In the GeoJSON, photo paths are relative to `content/photos/`. Each photo has a `src`, descriptive `alt`, and optional `caption`. Reuse a stop photo's path in the gallery. The `photos` array sets viewing order. [Full naming rules](AGENTS.md#trip-photo-files)
 
-### Private albums
+#### Private albums
 
 Copy the original photos (HEIC, JPEG, PNG, WebP, AVIF or TIFF) into a folder under the Git-ignored `temp/` folder, such as `temp/TRIP_ID/`. Every photo in the folder goes into the album in file-name order, and numbers in names are compared by value, so `IMG_2` comes before `IMG_10`. Rename files to change the order. Private photos need no alt text. The page names each one by its position, such as “Private photograph 3 of 6”.
 
@@ -45,6 +65,16 @@ unset atlas_photo_password
 
 The command needs macOS with the Xcode Command Line Tools and `cwebp` (`brew install webp`). It turns each photo upright, scales it to 2560 pixels on the long edge, and saves it as WebP at quality 82 without location or camera metadata. Use `--max-edge` and `--quality` to change those settings. It then creates or replaces `content/photos/<trip-id>/private/album.sealed`. Commit only the encrypted album.
 
-On the site, a journey's private photos stay hidden until you press <kbd>⌘</kbd> <kbd>K</kbd> on macOS or <kbd>Ctrl</kbd> <kbd>K</kbd> on Windows on its page. The section appears with the cursor in the password field. Press the shortcut again, even while viewing a photo, to hide the section and lock the photos. Change the letter with `privateKey` in [brand settings](src/brand.ts), or set it to an empty string to always show the section. On any device, append `?pwd=URL_ENCODED_PASSWORD` to any atlas link, such as the index, a journey, a day or a stop, to open the albums without typing. The password stays in the address bar and in every atlas link. It survives links, map selections, new tabs, reloads, and Back or Forward. Every journey with an album shows it unlocked. Lock again keeps the album locked while you browse, and the password waits in the field for **Unlock**. If the shortcut hid the album, press it again to show the album unlocked. Reloading the link opens the album again. Links to other sites never carry the password, and other sites receive only the atlas origin as the referrer. Anyone with the link has the shared password. It also appears in browser history and bookmarks, and in hosting logs for each reload or new tab. The shortcut only hides the section; the password protects the photos. All private albums use the same password. On HTTPS or localhost, readers who type the password unlock photos in the current tab until they lock them again or reload. Previously published copies and files in Git history remain accessible.
+### With an agent
 
-Contributor guides cover [brand settings](src/brand.ts), [project conventions](AGENTS.md), [browser testing](docs/browser-qa.md), and [route reconstruction](docs/trip-routes.md).
+Tell a coding agent which trip the photos are for, where they are, and which ones are private. It follows the [photo guide](docs/create-image.md). For example:
+
+> Add the photos in `~/Pictures/Oregon` to the Oregon coast trip. Use IMG_0101 for Cannon Beach, make IMG_0102 public too, and put the rest in the private album.
+
+The agent converts the public photos, writes their descriptions and updates the trip. For the private album, it gives you a command to run yourself, so only you type the password. Check the photo descriptions before you commit.
+
+### Open private albums
+
+On a trip's page, press <kbd>⌘</kbd> <kbd>K</kbd> on macOS or <kbd>Ctrl</kbd> <kbd>K</kbd> on Windows and enter the password. Press it again to hide the photos.
+
+Contributor guides cover [brand settings](src/brand.ts), [project conventions](AGENTS.md) and [browser testing](docs/browser-qa.md).

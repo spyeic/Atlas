@@ -33,7 +33,7 @@ export default function App() {
     }
   }
   const { location, navigate, indexScroll } = useAtlasRoute(trips)
-  const { route, missing, origin, previousTripId } = location
+  const { route, missing, origin, previousTripId, password } = location
   const [hoverId, setHoverId] = useState<string | null>(null)
   const [hoverStopId, setHoverStopId] = useState<string | null>(null)
   const [announcement, setAnnouncement] = useState('')
@@ -142,6 +142,7 @@ export default function App() {
             follow={origin === 'map' || origin === 'load' ? origin : null}
             hoverStopId={hoverStopId}
             onHoverStop={setHoverStopId}
+            password={password}
           />
         ) : (
           <TripIndex trips={trips} hoverId={hoverId} missing={missing} onHover={setHoverId} />

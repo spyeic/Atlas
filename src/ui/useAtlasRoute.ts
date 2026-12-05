@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import type { Trip } from '../contract'
-import { href, parsePath, resolve, sameRoute, type Route } from './route'
+import { linkPassword, parsePath, passwordParam, passwordQuery, resolve, routePath, sameRoute, type Route } from './route'
 
 /** `load` covers fresh loads, typed or pasted URLs and Back/Forward. */
 export type Origin = 'load' | 'link' | 'map'
@@ -14,6 +14,8 @@ export type AtlasLocation = {
   origin: Origin
   /** Trip that was open before the latest change (for focus continuity). */
   previousTripId: string | null
+  /** The shared private-album password the address carries (`?pwd=…`), kept through every atlas navigation. */
+  password: string | null
 }
 
 function read(trips: Trip[], origin: Origin, previousTripId: string | null): AtlasLocation {
@@ -21,11 +23,11 @@ function read(trips: Trip[], origin: Origin, previousTripId: string | null): Atl
   const base = new URL(document.baseURI).pathname
   const legacy = url.hash.startsWith('#/')
   const { route, missing } = resolve(parsePath(legacy ? url.hash.slice(1) : url.pathname.slice(base.length)), trips)
-  const canonical = href(route.tripId, route.day, route.stopId)
+  const canonical = routePath(route.tripId, route.day, route.stopId)
   if (legacy || url.pathname !== canonical) {
     window.history.replaceState(window.history.state, '', canonical + url.search + (legacy ? '' : url.hash))
   }
-  return { route, missing, origin, previousTripId }
+  return { route, missing, origin, previousTripId, password: url.searchParams.get(passwordParam) }
 }
 
 function reducedMotion() {
@@ -46,7 +48,7 @@ export function useAtlasRoute(trips: Trip[]) {
   const sync = useCallback((origin: Origin) => {
     const before = target.current
     const next = read(trips, origin, before.route.tripId)
-    if (sameRoute(before.route, next.route) && before.missing === next.missing) return
+    if (sameRoute(before.route, next.route) && before.missing === next.missing && before.password === next.password) return
 
     const tripChanged = before.route.tripId !== next.route.tripId
     if (tripChanged && before.route.tripId === null) indexScroll.current = window.scrollY
@@ -74,9 +76,10 @@ export function useAtlasRoute(trips: Trip[]) {
     }
   }, [trips])
 
-  const visit = useCallback((path: string, origin: Origin) => {
-    if (path === window.location.pathname && !window.location.hash) return
-    window.history.pushState(null, '', path)
+  /** Opens a route's path in place. Other query parameters and the fragment are left behind; the password is not. */
+  const visit = useCallback((path: string, origin: Origin, password: string | null = linkPassword()) => {
+    if (path === window.location.pathname && password === linkPassword() && !window.location.hash) return
+    window.history.pushState(null, '', path + passwordQuery(password))
     sync(origin)
   }, [sync])
 
@@ -86,11 +89,15 @@ export function useAtlasRoute(trips: Trip[]) {
       const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('a[href]')
       if (!link || link.target || link.hasAttribute('download')) return
       const url = new URL(link.href)
-      const home = href(null)
-      if (url.origin !== window.location.origin || url.search || url.hash) return
+      const home = routePath(null)
+      // Atlas links carry nothing but the password; a link with any other query or a fragment loads as a page.
+      const query = new URLSearchParams(url.search)
+      const password = query.get(passwordParam)
+      query.delete(passwordParam)
+      if (url.origin !== window.location.origin || query.size || url.hash) return
       if (url.pathname !== home && !url.pathname.startsWith(home + 'trip/')) return
       event.preventDefault()
-      visit(url.pathname, 'link')
+      visit(url.pathname, 'link', password ?? linkPassword())
     }
     const restore = () => sync('load')
     document.addEventListener('click', onClick)
@@ -104,7 +111,7 @@ export function useAtlasRoute(trips: Trip[]) {
   }, [sync, visit])
 
   const navigate = useCallback((route: Route, origin: Origin = 'link') => {
-    visit(href(route.tripId, route.day, route.stopId), origin)
+    visit(routePath(route.tripId, route.day, route.stopId), origin)
   }, [visit])
 
   return { location, navigate, indexScroll }

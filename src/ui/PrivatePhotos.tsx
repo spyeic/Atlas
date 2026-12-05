@@ -3,6 +3,7 @@ import { t } from '../language'
 import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react'
 import type { Photo } from '../contract'
 import PhotoWall from './PhotoWall'
+import { holdBackLinkPassword, isLinkPasswordHeldBack, isLinkPasswordRefused, refuseLinkPassword } from './private-reveal'
 
 type Props = {
   /** This journey's private photographs; empty until they are unlocked. */
@@ -12,6 +13,8 @@ type Props = {
   lock: () => void
   /** Opens the lightbox at this photograph's position in `photos`. */
   onOpen: (index: number) => void
+  /** The shared password the address carries (`?pwd=…`), which opens the album without typing; null without one. */
+  password: string | null
   /** The section, which the journey page animates and scrolls to when the private word shows or hides it. */
   ref?: Ref<HTMLElement>
 }
@@ -23,20 +26,28 @@ type Status = 'pending' | 'error' | 'shown' | 'locked'
 
 /**
  * Photographs kept behind a shared password. Locked, the section is its heading and one row: the password field
- * and its button. Unlocked, it is a second photo wall with a way to lock it again beside the heading. No account
- * and no URL state: the trip, its day and stop, and the map are untouched either way.
+ * and its button. Unlocked, it is a second photo wall with a way to lock it again beside the heading. No account:
+ * a password in the address opens it without typing, and the trip, its day and stop, and the map are untouched
+ * either way.
  */
-export default function PrivatePhotos({ photos, unlocked, unlock, lock, onOpen, ref }: Props) {
-  const [problem, setProblem] = useState<Problem | null>(null)
+export default function PrivatePhotos({ photos, unlocked, unlock, lock, onOpen, password, ref }: Props) {
+  // A link's password the album already refused is still marked wrong when the section comes back.
+  const [problem, setProblem] = useState<Problem | null>(() => (password && isLinkPasswordRefused(password) ? 'wrong' : null))
   const [pending, setPending] = useState(false)
   const [shown, setShown] = useState(false)
   const [status, setStatus] = useState<Status | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
   const field = useRef<HTMLInputElement>(null)
+  /** Whether focus is in the form. Kept by its own focus events, as the opened album can remove the form first. */
+  const inForm = useRef(false)
 
-  const open = async (password: string) => {
+  /**
+   * Tries a password. One typed in the form moves focus on, like any form; the address's password is tried as the
+   * section appears, so it only moves focus when the reader is already in the form.
+   */
+  const open = async (value: string, source: 'form' | 'link' = 'form') => {
     if (pending) return
-    if (!password) {
+    if (!value) {
       fail('empty')
       return
     }
@@ -45,45 +56,59 @@ export default function PrivatePhotos({ photos, unlocked, unlock, lock, onOpen, 
     setStatus('pending')
     let outcome: 'opened' | Problem
     try {
-      outcome = await unlock(password) ? 'opened' : 'wrong'
+      outcome = await unlock(value) ? 'opened' : 'wrong'
     } catch {
       outcome = 'failed'
     }
     setPending(false)
-    if (outcome === 'opened') {
-      // The form is about to leave the page, so focus moves to the section it belongs to.
-      setShown(false)
-      heading.current?.focus()
-      setStatus('shown')
-    } else {
-      fail(outcome)
+    // Locked by hand meanwhile: the attempt was abandoned, not refused.
+    if (source === 'link' && isLinkPasswordHeldBack(value)) {
+      setStatus(null)
+      return
     }
+    const moveFocus = source === 'form' || inForm.current
+    if (outcome === 'opened') {
+      // The form is leaving the page, so focus moves to the section it belongs to.
+      inForm.current = false
+      setShown(false)
+      if (moveFocus) heading.current?.focus()
+      setStatus('shown')
+      return
+    }
+    if (source === 'link' && outcome === 'wrong') {
+      refuseLinkPassword(value)
+      // The field held the address's password; leave it empty for the right one.
+      if (field.current?.value === value) field.current.value = ''
+    }
+    fail(outcome, moveFocus)
   }
 
-  // Focus goes to the field so its error is read with it; if the field already has focus, the status line says it instead.
-  const fail = (kind: Problem) => {
+  // Focus goes to the field so its error is read with it. If the field already has focus, or the address's password
+  // failed while the reader is elsewhere on the page, the status line says it instead.
+  const fail = (kind: Problem, moveFocus = true) => {
     setProblem(kind)
     const input = field.current
-    if (input && document.activeElement === input) {
+    if (input && (document.activeElement === input || !moveFocus)) {
       setStatus('error')
     } else {
       setStatus(null)
       input?.focus()
     }
-    if (kind !== 'empty') input?.select()
+    if (kind !== 'empty' && moveFocus) input?.select()
   }
 
-  const openFromLink = useEffectEvent(open)
-  useEffect(() => {
-    const url = new URL(window.location.href)
-    const password = url.searchParams.get('pwd')
-    if (password === null) return
-    url.searchParams.delete('pwd')
-    window.history.replaceState(window.history.state, '', url)
-    void openFromLink(password)
-  }, [])
+  // The address's password opens the album as the section appears, and again if the address changes it, unless the
+  // reader locked the album by hand on this page or the album refused that password.
+  const openFromLink = useEffectEvent(() => {
+    if (password && !unlocked && !isLinkPasswordHeldBack(password) && !isLinkPasswordRefused(password)) {
+      void open(password, 'link')
+    }
+  })
+  useEffect(() => openFromLink(), [password, unlocked])
 
   const relock = () => {
+    // Links keep the password, but it stops opening the album by itself on this page.
+    holdBackLinkPassword(password)
     lock()
     setProblem(null)
     setStatus('locked')
@@ -127,7 +152,9 @@ export default function PrivatePhotos({ photos, unlocked, unlock, lock, onOpen, 
       {unlocked ? (
         count > 0 && <div className="private__open"><PhotoWall photos={photos} onOpen={onOpen} /></div>
       ) : (
-        <form className="private__form" aria-labelledby="private-heading" noValidate onSubmit={event => {
+        <form className="private__form" aria-labelledby="private-heading" noValidate onFocus={() => { inForm.current = true }} onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) inForm.current = false
+        }} onSubmit={event => {
           event.preventDefault()
           void open(field.current?.value ?? '')
         }} aria-busy={pending || undefined}>
@@ -141,6 +168,8 @@ export default function PrivatePhotos({ photos, unlocked, unlock, lock, onOpen, 
                 id="private-password"
                 name="password"
                 type={shown ? 'text' : 'password'}
+                // The address's password waits in the field, so Unlock opens the album again after a lock or a failed load.
+                defaultValue={password !== null && !isLinkPasswordRefused(password) ? password : undefined}
                 autoComplete="current-password"
                 autoCapitalize="none"
                 autoCorrect="off"

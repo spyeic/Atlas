@@ -44,8 +44,31 @@ export function formatPath(route: Route): string {
   return path
 }
 
-export function href(tripId: string | null, day: number | null = null, stopId: string | null = null): string {
+/** The query parameter that carries the shared private-album password in atlas links. */
+export const passwordParam = 'pwd'
+
+/** The private-album password in a query string (the address bar's by default), or null when it carries none. */
+export function linkPassword(search: string = window.location.search): string | null {
+  return new URLSearchParams(search).get(passwordParam)
+}
+
+/** `?pwd=…` for a password, or nothing without one. */
+export function passwordQuery(password: string | null): string {
+  return password === null ? '' : `?${new URLSearchParams([[passwordParam, password]])}`
+}
+
+/** A route's path under the atlas base, with no query or fragment. */
+export function routePath(tripId: string | null, day: number | null = null, stopId: string | null = null): string {
   return new URL(formatPath({ tripId, day, stopId }).slice(1), document.baseURI).pathname
+}
+
+/**
+ * A link to a route. The password the address bar carries, if any, rides along, read when the link is drawn, so a
+ * link followed in place, opened in a new tab or reloaded keeps the private album open. Nothing else in the query or
+ * fragment is carried.
+ */
+export function href(tripId: string | null, day: number | null = null, stopId: string | null = null): string {
+  return routePath(tripId, day, stopId) + passwordQuery(linkPassword())
 }
 
 export type Resolved = { route: Route; trip: Trip | null; missing: string | null }

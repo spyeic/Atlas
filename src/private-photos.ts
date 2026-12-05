@@ -10,6 +10,8 @@ const emptyPhotos: Photo[] = []
 const listeners = new Set<() => void>()
 let unlockedPhotos: Map<string, Photo[]> | null = null
 let lockVersion = 0
+/** The unlock in progress, shared by every caller with the same password until it settles or the album is locked. */
+let attempt: { password: string; version: number; result: Promise<boolean> } | null = null
 
 function subscribe(listener: () => void) {
   listeners.add(listener)
@@ -47,7 +49,16 @@ async function decryptCollection(tripId: string, url: string, passwordKey: Crypt
   return JSON.parse(new TextDecoder().decode(plaintext)) as EncryptedPhoto[]
 }
 
-async function unlock(password: string): Promise<boolean> {
+function unlock(password: string): Promise<boolean> {
+  if (attempt && attempt.password === password && attempt.version === lockVersion) return attempt.result
+  const current = { password, version: lockVersion, result: open(password) }
+  attempt = current
+  const settle = () => { if (attempt === current) attempt = null }
+  current.result.then(settle, settle)
+  return current.result
+}
+
+async function open(password: string): Promise<boolean> {
   if (unlockedPhotos) return true
   const subtle = globalThis.crypto?.subtle
   if (!collections.size || !subtle || typeof URL.createObjectURL !== 'function' ||

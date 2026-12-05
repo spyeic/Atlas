@@ -92,27 +92,223 @@ test.afterEach(async ({ page }, info) => {
   expect(errors).toEqual([])
 })
 
-test('a password link opens the album once and preserves the selected day', async ({ page }) => {
-  await page.goto(`${trip}/day/1?tag=shared&${new URLSearchParams({ pwd: password })}#photos`)
+// A shared link carries the password as ?pwd=…, encoded as URLSearchParams writes it, which is also how the atlas
+// carries it on. Only the throwaway test password above is ever used.
+const query = new URLSearchParams({ pwd: password }).toString()
+const escape = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+/** The address of an atlas path (relative to the atlas root) with the password still in it and nothing else. */
+const carried = (path, search = query) => new RegExp(`^[a-z]+://[^/]+/${escape(path)}\\?${escape(search)}$`)
+const days = (page) => page.getByRole('navigation', { name: 'Days of this journey' })
+const sealedRequests = (page) => {
+  const seen = { count: 0 }
+  page.on('request', (request) => { if (request.url().endsWith(fixtureUrl)) seen.count++ })
+  return seen
+}
+/** Every link the atlas draws to its own pages, as [href, password it carries]; links elsewhere carry no password. */
+async function atlasLinks(page) {
+  const { links, base } = await page.evaluate(() => ({
+    links: [...document.querySelectorAll('a[href]')].map((a) => a.href),
+    base: document.baseURI,
+  }))
+  const root = new URL(base)
+  const own = links.map((link) => new URL(link)).filter((url) => url.origin === root.origin &&
+    (url.pathname === root.pathname || url.pathname.startsWith(root.pathname + 'trip/')))
+  for (const link of links) {
+    if (new URL(link).origin !== root.origin) expect(link, 'external link').not.toMatch(/pwd|lantern/i)
+  }
+  expect(own.length).toBeGreaterThan(0)
+  return own.map((url) => [url.href, url.searchParams.get('pwd'), [...url.searchParams.keys()].length, url.hash])
+}
+async function expectLinksCarry(page, value) {
+  for (const [link, carriedPassword, keys, hash] of await atlasLinks(page)) {
+    expect([link, carriedPassword, keys, hash]).toEqual([link, value, value === null ? 0 : 1, ''])
+  }
+}
+
+test('a password link keeps its password through atlas navigation and opens the album without typing', async ({ page, context, baseURL }) => {
+  test.setTimeout(120_000)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  // Requests to other sites (map tiles, fonts) never see the password, in the address or the referrer.
+  const external = []
+  page.on('request', (request) => { if (new URL(request.url()).origin !== new URL(baseURL).origin) external.push(request) })
+
+  // From the index, every atlas link carries the password, and the index itself opens nothing.
+  await page.goto(`./?${query}`)
+  await expect(page.getByRole('heading', { name: 'Index of journeys' })).toBeVisible()
+  await expect(page).toHaveURL(carried(''))
+  await expectLinksCarry(page, password)
+
+  // A map selection opens the journey with the password still in the address, and the album opens by itself
+  // without taking focus from the journey title. Where the journey's map pill collides with a neighbour it is a dot,
+  // so it is found by its text.
+  await page.locator('.journey-map button', { hasText: 'Sedona and Monument Valley' }).click()
+  await expect(page).toHaveURL(carried(trip.slice(2)))
   const region = section(page)
   await expect(region.locator('.photos__grid img')).toHaveCount(2, unlocking)
-  await expect(page).toHaveURL(/\/day\/1\?tag=shared#photos$/)
-  await region.getByRole('button', { name: 'Lock again' }).click()
-  await expect(region.locator('img')).toHaveCount(0)
+  await expect(page.locator('#trip-heading')).toBeFocused()
+  await expect(region.getByRole('status')).toHaveText('2 private photographs are now shown.')
+  await expectLinksCarry(page, password)
+
+  // Map pills, day and stop links and Escape keep the password; the album stays open throughout.
+  await page.getByRole('button', { name: 'Monument Valley', exact: true }).click()
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/2/stop/monument-valley`))
+  await page.locator('#trip-heading').focus()
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/2`))
+  await days(page).getByRole('link', { name: 'Day 1' }).click()
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/1`))
+  await page.getByRole('link', { name: 'Bell Rock', exact: true }).click()
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/1/stop/bell-rock`))
+  await expectLinksCarry(page, password)
+  await page.keyboard.press('Escape')
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/1`))
+  await expect(region.locator('.photos__grid img')).toHaveCount(2)
+
+  // A link opened in a new tab carries it too, and the new page opens the album by itself.
+  await context.route(`**${fixtureUrl}`, (route) => route.fulfill({ body: sealed, contentType: 'application/octet-stream' }))
+  const [tab] = await Promise.all([
+    context.waitForEvent('page'),
+    days(page).getByRole('link', { name: 'Day 2' }).click({ modifiers: ['ControlOrMeta'] }),
+  ])
+  await expect(tab).toHaveURL(carried(`${trip.slice(2)}/day/2`))
+  await expect(section(tab).locator('.photos__grid img')).toHaveCount(2, unlocking)
+  await tab.close()
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/1`))
+
+  // Paging to the previous plate, back to the index and into the journey again from its card keeps it.
+  await page.getByRole('link', { name: /Previous plate/ }).click()
+  await expect(page).toHaveURL(carried('trip/cascade-california-loop'))
+  await expectLinksCarry(page, password)
+  await page.locator('.trip__crumbs .back-link').click()
+  await expect(page).toHaveURL(carried(''))
+  await page.locator('a.journey__link', { hasText: 'Sedona and Monument Valley' }).click()
+  await expect(page).toHaveURL(carried(trip.slice(2)))
+  await expect(section(page).locator('.photos__grid img')).toHaveCount(2)
+
+  // History keeps it in every entry.
+  await page.goBack()
+  await expect(page).toHaveURL(carried(''))
+  await page.goBack()
+  await expect(page).toHaveURL(carried('trip/cascade-california-loop'))
+  await page.goBack()
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/1`))
+  await expect(section(page).locator('.photos__grid img')).toHaveCount(2)
+  await page.goForward()
+  await expect(page).toHaveURL(carried('trip/cascade-california-loop'))
+  await page.goBack()
+
+  // A reload is a new page: the address still has the password, so the album opens again without typing.
   await page.reload()
-  await expect(page.locator('#trip-heading')).toBeVisible()
-  await expect(section(page)).toHaveCount(0)
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/1`))
+  await expect(section(page).locator('.photos__grid img')).toHaveCount(2, unlocking)
+  await expect(page.locator('[data-day-selected]')).toHaveCount(1)
+
+  expect(external.length).toBeGreaterThan(0)
+  const leaks = []
+  for (const request of external) {
+    const referrer = await request.headerValue('referer').catch(() => null)
+    if (/pwd|lantern/i.test(request.url() + ' ' + (referrer ?? ''))) leaks.push([request.url(), referrer])
+  }
+  expect(leaks).toEqual([])
 })
 
-test('a wrong password link allows a manual retry', async ({ page }) => {
+test('other query parameters and the fragment stay on load but are left behind by navigation, unlike the password', async ({ page }) => {
+  await page.goto(`${trip}/day/1?tag=shared&${query}#photos`)
+  await expect(section(page).locator('.photos__grid img')).toHaveCount(2, unlocking)
+  await expect(page).toHaveURL(new RegExp(`/day/1\\?tag=shared&${escape(query)}#photos$`))
+  await expectLinksCarry(page, password)
+  await days(page).getByRole('link', { name: 'Day 2' }).click()
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/2`))
+})
+
+test('locking by hand keeps the password in the address but holds it back until the shortcut shows the album again', async ({ page }) => {
+  test.setTimeout(90_000)
+  const sealedFetches = sealedRequests(page)
+  await page.goto(`${trip}?${query}`)
+  const region = section(page)
+  await expect(region.locator('.photos__grid img')).toHaveCount(2, unlocking)
+  expect(sealedFetches.count).toBe(1)
+
+  // Lock again: the photographs lock, the address keeps the password, and the field holds it for Unlock.
+  await region.getByRole('button', { name: 'Lock again' }).click()
+  await expect(region.locator('img')).toHaveCount(0)
+  await expect(page).toHaveURL(carried(trip.slice(2)))
+  const input = region.getByLabel('Password', { exact: true })
+  await expect(input).toHaveValue(password)
+
+  // Changing day or journey and coming back neither reopens the album nor asks the server for it again.
+  await days(page).getByRole('link', { name: 'Day 1' }).click()
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/1`))
+  await page.getByRole('link', { name: /Previous plate/ }).click()
+  await expect(page).toHaveURL(carried('trip/cascade-california-loop'))
+  await page.goBack()
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/1`))
+  await expect(section(page)).toBeVisible()
+  await expect(section(page).locator('img')).toHaveCount(0)
+  expect(sealedFetches.count).toBe(1)
+
+  // Unlock opens it with the waiting password, without typing.
+  await section(page).getByRole('button', { name: 'Unlock photographs' }).click()
+  await expect(section(page).locator('.photos__grid img')).toHaveCount(2, unlocking)
+
+  // The shortcut puts it away and locks it; it stays away on other journeys and on coming back.
+  await page.keyboard.press(privateShortcut)
+  await expect(section(page)).toHaveCount(0)
+  await page.getByRole('link', { name: /Previous plate/ }).click()
+  await expect(page).toHaveURL(carried('trip/cascade-california-loop'))
+  await page.goBack()
+  await expect(page.locator('#trip-heading')).toBeVisible()
+  await expect(section(page)).toHaveCount(0)
+  const fetchesWhileAway = sealedFetches.count
+
+  // Shown again, the album opens with the address's password, and focus moves from the field to the section.
+  await page.keyboard.press(privateShortcut)
+  await expect(section(page).locator('.photos__grid img')).toHaveCount(2, unlocking)
+  await expect(page.locator('#private-heading')).toBeFocused()
+  expect(sealedFetches.count).toBe(fetchesWhileAway + 1)
+  await expect(page).toHaveURL(carried(`${trip.slice(2)}/day/1`))
+
+  // Locking lasts for this page only: a reload of the same address opens the album again.
+  await section(page).getByRole('button', { name: 'Lock again' }).click()
+  await page.reload()
+  await expect(section(page).locator('.photos__grid img')).toHaveCount(2, unlocking)
+})
+
+test('a wrong password link keeps its password, is not retried on its own, and allows a manual retry', async ({ page }) => {
+  const sealedFetches = sealedRequests(page)
   await page.goto(`${trip}?pwd=wrong`)
   const input = section(page).getByLabel('Password', { exact: true })
   await expect(input).toHaveAccessibleDescription('Incorrect password.', unlocking)
   await expect(input).toHaveValue('')
+  await expect(input).not.toBeFocused()
   await expect(section(page).locator('img')).toHaveCount(0)
+  await expect(page).toHaveURL(carried(trip.slice(2), 'pwd=wrong'))
+  await expectLinksCarry(page, 'wrong')
+
+  // Another journey and back: still marked wrong, and not tried again.
+  await page.getByRole('link', { name: /Previous plate/ }).click()
+  await expect(page).toHaveURL(carried('trip/cascade-california-loop', 'pwd=wrong'))
+  await page.goBack()
+  await expect(section(page).getByLabel('Password', { exact: true })).toHaveAccessibleDescription('Incorrect password.')
+  expect(sealedFetches.count).toBe(1)
+
   await input.fill(password)
   await input.press('Enter')
   await expect(section(page).locator('.photos__grid img')).toHaveCount(2, unlocking)
+  await expect(page).toHaveURL(carried(trip.slice(2), 'pwd=wrong'))
+})
+
+test('without a password in the address, links carry no query and the album stays hidden', async ({ page }) => {
+  const sealedFetches = sealedRequests(page)
+  await page.goto('./')
+  await expectLinksCarry(page, null)
+  await page.locator('a.journey__link', { hasText: 'Sedona and Monument Valley' }).click()
+  await expect(page).toHaveURL(new RegExp(`/${escape(trip.slice(2))}$`))
+  await expectLinksCarry(page, null)
+  await days(page).getByRole('link', { name: 'Day 2' }).click()
+  await expect(page).toHaveURL(/\/day\/2$/)
+  await expect(section(page)).toHaveCount(0)
+  expect(sealedFetches.count).toBe(0)
 })
 
 test('journeys without a private collection show no password field', async ({ page }) => {

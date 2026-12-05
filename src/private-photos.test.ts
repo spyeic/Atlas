@@ -38,11 +38,13 @@ beforeAll(async () => {
   collection.set(new Uint8Array(ciphertext), 29)
 })
 
-function serveCollection(bytes = collection) {
+function serveCollection(bytes = collection, onFetch = () => {}) {
   const nativeFetch = globalThis.fetch
-  vi.stubGlobal('fetch', (url: string) => (
-    url.split('?')[0].endsWith('.sealed') ? Promise.resolve(new Response(bytes)) : nativeFetch(url)
-  ))
+  vi.stubGlobal('fetch', (url: string) => {
+    if (!url.split('?')[0].endsWith('.sealed')) return nativeFetch(url)
+    onFetch()
+    return Promise.resolve(new Response(bytes))
+  })
 }
 
 afterEach(() => {
@@ -71,6 +73,14 @@ describe('usePrivatePhotos', () => {
     usePrivatePhotos('oregon-coast-loop').lock()
     expect(photos()).toMatchObject({ unlocked: false, photos: [] })
     await expect(fetch(photo.src)).rejects.toThrow()
+  })
+
+  it('shares an unlock in progress between callers with the same password', async () => {
+    const fetched = vi.fn()
+    serveCollection(collection, fetched)
+    expect(await Promise.all([photos().unlock(password), photos().unlock(password)])).toEqual([true, true])
+    expect(fetched).toHaveBeenCalledTimes(1)
+    expect(photos().photos).toHaveLength(2)
   })
 
   it('rejects modified ciphertext and invalidates an unlock pending during relock', async () => {

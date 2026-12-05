@@ -9,7 +9,7 @@ import Lightbox from './Lightbox'
 import { photoRatio } from './photo-layout'
 import PhotoWall from './PhotoWall'
 import PrivatePhotos from './PrivatePhotos'
-import { setPrivateShown, usePrivateShortcut, usePrivateShown } from './private-reveal'
+import { holdBackLinkPassword, isLinkPasswordHeldBack, releaseLinkPassword, setPrivateShown, usePrivateShortcut, usePrivateShown } from './private-reveal'
 import { href, type Route } from './route'
 import TripBar from './TripBar'
 
@@ -25,9 +25,11 @@ type Props = {
   /** Stop under the pointer or focus, shared with the map's place pills. */
   hoverStopId: string | null
   onHoverStop: (id: string | null) => void
+  /** The shared private-album password the address carries (`?pwd=…`), or null. */
+  password: string | null
 }
 
-export default function TripDetail({ trip, route, plate, plates, previous, next, follow, hoverStopId, onHoverStop }: Props) {
+export default function TripDetail({ trip, route, plate, plates, previous, next, follow, hoverStopId, onHoverStop, password }: Props) {
   // Memoised so the photo wall measures once per trip, not on every hover re-render.
   const gallery = useMemo(() => trip.photos.filter(photo => photo.src !== trip.cover?.src), [trip])
   const shared = trip.cover ? [trip.cover, ...gallery] : gallery
@@ -46,14 +48,13 @@ export default function TripDetail({ trip, route, plate, plates, previous, next,
   const [lightbox, setLightbox] = useState<number | null>(null)
 
   // The private section stays hidden until the brand's private shortcut (Ctrl or ⌘ with a letter) is pressed on a
-  // journey that has one. Pressed again, even from the lightbox, it puts the section away and locks the photographs,
-  // so they can be hidden in a moment.
+  // journey that has one, or the address carries the password. Pressed again, even from the lightbox, the shortcut puts
+  // the section away and locks the photographs, so they can be hidden in a moment; the address's password then waits
+  // until the shortcut shows the section again.
   const privateShown = usePrivateShown() || !brand.privateKey
   useEffect(() => {
-    if (hidden.hasPrivatePhotos && new URLSearchParams(window.location.search).has('pwd')) {
-      setPrivateShown(true)
-    }
-  }, [hidden.hasPrivatePhotos])
+    if (hidden.hasPrivatePhotos && password !== null && !isLinkPasswordHeldBack(password)) setPrivateShown(true)
+  }, [hidden.hasPrivatePhotos, password])
 
   const privateSection = useRef<HTMLElement>(null)
   const arriving = useRef(false)
@@ -65,6 +66,7 @@ export default function TripDetail({ trip, route, plate, plates, previous, next,
     setLightbox(null)
     if (!privateShown) {
       arriving.current = true
+      releaseLinkPassword()
       setPrivateShown(true)
       return
     }
@@ -76,6 +78,7 @@ export default function TripDetail({ trip, route, plate, plates, previous, next,
     }
     leaving.current = false
     hiding.current = true
+    holdBackLinkPassword(password)
     hidden.lock()
     setPrivateShown(false)
   }, hidden.hasPrivatePhotos)
@@ -254,6 +257,7 @@ export default function TripDetail({ trip, route, plate, plates, previous, next,
           unlocked={hidden.unlocked}
           unlock={hidden.unlock}
           lock={hidden.lock}
+          password={password}
           onOpen={(i) => setLightbox(shared.length + i)}
         />
       )}

@@ -192,19 +192,20 @@ code { font-family: var(--mono); font-size: 0.85em; background: var(--tint); pad
 .masthead__bar { container: masthead / inline-size; }
 .masthead__edition { display: grid; margin: 0.15rem 0 0; font: 0.8125rem/1.3 var(--sans); color: var(--ink-2); white-space: nowrap; }
 @container masthead (inline-size < 25rem) { .masthead__edition { display: none; } }
-/* Language: a recessed paper track holding equal slots, with the current language on a raised leaf of paper
-   that slides between them. A short route-blue rule on the leaf marks the choice (3.7:1 on the leaf), so the
-   state does not rest on the leaf's faint step from the track. Masthead sets --options and --selected. */
-.language-switch {
+/* Switches (the language in the masthead, the order of the index): a recessed paper track holding equal slots,
+   with the current choice on a raised leaf of paper that slides between them. A short route-blue rule on the leaf
+   marks the choice (3.7:1 on the leaf), so the state does not rest on the leaf's faint step from the track. The
+   owner sets --options and --selected. */
+.switch {
   --gap: 2px; --inset: 3px;
-  position: relative; isolation: isolate; margin-inline-start: auto; flex: none;
+  position: relative; isolation: isolate; flex: none;
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--gap); padding: var(--inset);
   border: 1px solid var(--line); border-radius: 999px; background: var(--tint);
   box-shadow: inset 0 1px 2px #17212b14;
-  /* Kept out of the page's language cross-fade, so the leaf is seen sliding rather than fading in place. */
-  view-transition-name: language-switch;
 }
-.language-switch::before {
+/* Kept out of the page's language cross-fade, so the leaf is seen sliding rather than fading in place. */
+.language-switch { margin-inline-start: auto; view-transition-name: language-switch; }
+.switch::before {
   content: ''; position: absolute; z-index: -1; inset-block: var(--inset); inset-inline-start: var(--inset);
   inline-size: calc((100% - 2 * var(--inset) - (var(--options, 2) - 1) * var(--gap)) / var(--options, 2));
   border: 1px solid var(--line-strong); border-radius: 999px;
@@ -212,15 +213,15 @@ code { font-family: var(--mono); font-size: 0.85em; background: var(--tint); pad
   box-shadow: 0 1px 1px #17212b0f, 0 1px 4px #17212b14;
   translate: calc(var(--selected, 0) * (100% + var(--gap))) 0;
 }
-.language-switch button {
+.switch button {
   min-block-size: calc(var(--target) - 8px); min-inline-size: 2.75rem; padding: 0 0.7rem; border: 0; border-radius: 999px;
   background: none; color: var(--ink-2); font: 600 0.8125rem/1 var(--sans); cursor: pointer;
   transition: color 0.2s, background-color 0.2s;
 }
-.language-switch button:hover { color: var(--ink); background: color-mix(in oklab, var(--raised) 55%, transparent); }
-.language-switch [aria-pressed='true'], .language-switch [aria-pressed='true']:hover { background: none; color: var(--ink); cursor: default; }
-.language-switch button:focus-visible { outline-offset: 1px; border-radius: 999px; }
-@media (prefers-contrast: more) { .language-switch::before { border-color: var(--ink); } }
+.switch button:hover { color: var(--ink); background: color-mix(in oklab, var(--raised) 55%, transparent); }
+.switch [aria-pressed='true'], .switch [aria-pressed='true']:hover { background: none; color: var(--ink); cursor: default; }
+.switch button:focus-visible { outline-offset: 1px; border-radius: 999px; }
+@media (prefers-contrast: more) { .switch::before { border-color: var(--ink); } }
 .masthead__tagline { margin: 2.25rem 0 0; font: 500 2.1rem/1.15 var(--serif); letter-spacing: -0.015em; color: var(--ink); text-wrap: balance; }
 .demo-banner { display: flex; align-items: baseline; gap: 0.6rem; margin: 0.9rem 0 0; font: 0.875rem/1.45 var(--sans); color: var(--ink-2); }
 .stamp, .tag {
@@ -239,6 +240,13 @@ code { font-family: var(--mono); font-size: 0.85em; background: var(--tint); pad
   font: 500 1.5rem/1.2 var(--serif); letter-spacing: -0.01em; color: var(--ink);
 }
 .section-heading__aside { font: 400 0.875rem/1.3 var(--sans); letter-spacing: 0; color: var(--ink-2); }
+/* The index heading shares its rule with the order switch, as the private heading does with its lock. On a narrow
+   sheet the switch wraps below the heading. */
+.index__head {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1rem;
+  margin: 2.75rem 0 1.25rem; padding-top: 0.9rem; border-top: 1px solid var(--line);
+}
+.index__head .section-heading { margin: 0; padding: 0; border: 0; }
 a.section-heading__aside { color: var(--accent); }
 .notice { margin: 1.5rem 0 0; padding: 0.75rem 1rem; border-radius: var(--radius); background: var(--wash); font: 0.9375rem/1.45 var(--sans); }
 .empty { padding: 1.5rem 0; color: var(--ink-2); }
@@ -652,9 +660,15 @@ a.section-heading__aside { color: var(--accent); }
   .dayswitch__chevron { transition: rotate 0.2s var(--ease); }
   .dayswitch__panel:not([hidden]) { animation: unfold 0.2s var(--ease); }
   /* The language leaf slides to its new slot; with reduced motion it is simply there, and only the label colours ease. */
-  .language-switch::before { transition: translate 0.32s var(--ease); }
+  .switch::before { transition: translate 0.32s var(--ease); }
   ::view-transition-old(language-switch) { display: none; }
   ::view-transition-new(language-switch) { animation: none; }
+  /* A new order: each journey card glides to its place, and the order switch stays live so its leaf slides. Named
+     only while reordering, so moving between the index and a journey keeps its own transition. */
+  .index[data-reordering] .journey { view-transition-name: var(--journey); }
+  .index[data-reordering] .order-switch { view-transition-name: order-switch; }
+  ::view-transition-old(order-switch) { display: none; }
+  ::view-transition-new(order-switch) { animation: none; }
   .private__error:not([hidden]), .private__open { animation: unfold 0.28s var(--ease); }
   /* The viewing frame fades up over the backdrop; with reduced motion it is simply there. Controls never move. */
   .lightbox[open] { animation: fade-in 0.2s var(--ease); }
@@ -679,9 +693,9 @@ a.section-heading__aside { color: var(--accent); }
 @media (forced-colors: active) {
   .atlas { background-image: none; }
   .stop::before { background: CanvasText; }
-  .stop[data-selected] .stop__marker, .daystrip__chips a[aria-current], .language-switch [aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  .stop[data-selected] .stop__marker, .daystrip__chips a[aria-current], .switch [aria-pressed='true'] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   /* The leaf is a background, which forced colours drop; the pressed button carries the system highlight instead. */
-  .language-switch::before { display: none; }
+  .switch::before { display: none; }
   .private__field[data-invalid] { border-width: 2px; }
   .dayswitch__panel a[aria-current]::before { border-color: Highlight; }
   .journey[data-active] .journey__photo { outline-color: Highlight; }

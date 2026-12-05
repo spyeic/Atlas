@@ -25,7 +25,7 @@ export default function Masthead({ trips, compact, changeLanguage }: Props) {
         {/* Both languages are always shown, each in its own script. The current one sits on a raised leaf of paper
             that slides between them; --selected tells the stylesheet where it rests. */}
         <div
-          className="language-switch"
+          className="switch language-switch"
           role="group"
           aria-label={t('Language', '语言')}
           style={{ '--options': languages.length, '--selected': Math.max(0, languages.findIndex(([value]) => value === language)) } as CSSProperties}

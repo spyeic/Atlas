@@ -1,9 +1,19 @@
+import { useMemo, useRef, useState, type CSSProperties } from 'react'
+import { flushSync } from 'react-dom'
 import { t } from '../language'
 import { brand } from '../brand'
 import type { Trip } from '../contract'
 import { dateRange, distance, plural, totalDistance, vtName } from './format'
+import { journeyOrders, orderJourneys, readJourneyOrder, rememberJourneyOrder, type JourneyOrder } from './journey-order'
 import JourneyMapCover from './JourneyMapCover'
 import { href } from './route'
+import { prefersReducedMotion } from './TripDetail'
+
+const orderNames: Record<JourneyOrder, [english: string, chinese: string]> = {
+  newest: ['Newest', '最新'],
+  oldest: ['Oldest', '最早'],
+  longest: ['Longest', '最长'],
+}
 
 type Props = {
   trips: Trip[]
@@ -23,8 +33,34 @@ export default function TripIndex({ trips, hoverId, missing, onHover }: Props) {
     `共 ${totals.join('，')}。`,
   )
 
+  // Newest first unless the reader chose otherwise in this browser.
+  const [order, setOrder] = useState(readJourneyOrder)
+  const listed = useMemo(() => orderJourneys(trips, order), [trips, order])
+  const root = useRef<HTMLDivElement>(null)
+  const reorders = useRef(0)
+  const changeOrder = (value: JourneyOrder) => {
+    if (value === order) return
+    const apply = () => {
+      rememberJourneyOrder(value)
+      setOrder(value)
+    }
+    const node = root.current
+    // Where view transitions run, each card glides to its new place; otherwise, or with reduced motion, it simply moves.
+    if (!node || !('startViewTransition' in document) || prefersReducedMotion()) {
+      apply()
+      return
+    }
+    const id = ++reorders.current
+    node.dataset.reordering = ''
+    const transition = document.startViewTransition(() => flushSync(apply))
+    transition.ready.catch(() => { /* Skipped by a newer transition. */ })
+    transition.finished.catch(() => undefined).finally(() => {
+      if (id === reorders.current) delete node.dataset.reordering
+    })
+  }
+
   return (
-    <div className="index">
+    <div className="index" ref={root}>
       {missing && (
         <p className="notice" role="status">
           {t('Journey not found', '未找到旅行')} <q>{missing}</q>
@@ -35,9 +71,26 @@ export default function TripIndex({ trips, hoverId, missing, onHover }: Props) {
       {trips.length > 0 && <p className="index__totals">{summary}</p>}
 
       <section aria-labelledby="index-list-heading">
-        <h2 className="section-heading" id="index-list-heading">
-          <span>{t('Index of journeys', '旅行目录')}</span>
-        </h2>
+        <div className="index__head">
+          <h2 className="section-heading" id="index-list-heading">
+            <span>{t('Index of journeys', '旅行目录')}</span>
+          </h2>
+          {/* The same paper switch as the language: the chosen order sits on the raised leaf. */}
+          {trips.length > 1 && (
+            <div
+              className="switch order-switch"
+              role="group"
+              aria-label={t('Order of journeys', '旅行排序')}
+              style={{ '--options': journeyOrders.length, '--selected': journeyOrders.indexOf(order) } as CSSProperties}
+            >
+              {journeyOrders.map((value) => (
+                <button key={value} type="button" aria-pressed={order === value} onClick={() => changeOrder(value)}>
+                  {t(...orderNames[value])}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
 
         {trips.length === 0 ? (
           <div className="empty">
@@ -46,11 +99,17 @@ export default function TripIndex({ trips, hoverId, missing, onHover }: Props) {
           </div>
         ) : (
           <ol className="journeys" onPointerLeave={() => onHover(null)}>
-            {trips.map((trip) => {
+            {listed.map((trip) => {
               const when = dateRange(trip.startDate, trip.endDate, 'short')
               const miles = distance(trip.distanceKm)
               return (
-                <li key={trip.id} className="journey" data-active={hoverId === trip.id || undefined} onPointerEnter={() => onHover(trip.id)}>
+                <li
+                  key={trip.id}
+                  className="journey"
+                  data-active={hoverId === trip.id || undefined}
+                  onPointerEnter={() => onHover(trip.id)}
+                  style={{ '--journey': vtName('journey', trip.id) } as CSSProperties}
+                >
                   <article className="journey__card">
                     <JourneyMapCover trip={trip} />
                     <p className="journey__region">{trip.region}</p>

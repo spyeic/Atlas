@@ -2,7 +2,7 @@
 
 [English](README.md) · 简体中文
 
-Road Atlas 是一本个人公路旅行地图集。你可以沿着地图查看路线，点开停靠点阅读当天的手记，也可以翻看整段旅行的照片。界面支持中英文切换，地名保留原有拼写。
+Road Atlas 是一本个人公路旅行地图集。你可以沿着地图查看路线，点开停靠点阅读当天的手记，也可以翻看整段旅行的照片。旅行目录默认把最新的行程排在最前面，也可以改成最早或里程最长的在前，浏览器会记住这个选择。界面支持中英文切换，地名保留原有拼写。
 
 ## 本地运行与部署
 
@@ -31,22 +31,18 @@ GeoJSON 中的照片路径相对于 `content/photos/`。每张照片填写路径
 
 ### 私密相册
 
-将编号后的 WebP 放在 Git 已忽略的 `temp/` 目录。在同一目录创建 `photos.json`，按浏览顺序列出本次行程的全部私密照片：
-
-```json
-[
-  { "src": "001.webp", "alt": "两位旅人在砂岩观景台上合影。" }
-]
-```
+把原始照片（HEIC、JPEG、PNG、WebP、AVIF 或 TIFF）复制到 Git 已忽略的 `temp/` 下的一个目录，例如 `temp/TRIP_ID/`。目录里的照片会全部按文件名顺序放进相册，文件名里的数字按大小比较，所以 `IMG_2` 排在 `IMG_10` 前面。想调整顺序就改文件名。私密照片不需要写替代文字，页面会按位置为每张照片命名，例如“私密照片，第 3 张，共 6 张”。
 
 在项目根目录用 Bash 或 Zsh 执行以下命令，将 `TRIP_ID` 替换为实际行程 ID。第一行会等待你输入相册的共享密码，输入时屏幕不会显示字符。
 
 ```sh
 read -rs atlas_photo_password
-printf '%s' "$atlas_photo_password" | node scripts/encrypt-private-photos.mjs TRIP_ID temp/photos.json
+printf '%s' "$atlas_photo_password" | node scripts/encrypt-private-photos.mjs TRIP_ID temp/TRIP_ID
 unset atlas_photo_password
 ```
 
-命令会创建或替换 `content/photos/<trip-id>/private/album.sealed`。只提交这个加密相册。所有私密相册共用一个密码，访客可在 HTTPS 或 localhost 下解锁，刷新页面或手动上锁后需要重新输入。曾经公开发布的副本和 Git 历史中的原图仍可被访问。
+命令需要 macOS、Xcode Command Line Tools 和 `cwebp`（`brew install webp`）。它会把每张照片转正，缩放到长边 2560 像素，保存为质量 82 的 WebP，并去掉位置和相机信息。可以用 `--max-edge` 和 `--quality` 调整这两个设置。最后创建或替换 `content/photos/<trip-id>/private/album.sealed`。只提交这个加密相册。
+
+网站上，行程的私密照片默认隐藏。在行程页面上按 <kbd>⌘</kbd> <kbd>K</kbd>（macOS）或 <kbd>Ctrl</kbd> <kbd>K</kbd>（Windows），私密区域就会出现，光标直接落在密码框里。再按一次就会隐藏并重新上锁，正在大图里看照片时也可以。可以在[品牌设置](src/brand.ts)的 `privateKey` 里换一个字母，设为空字符串则始终显示。没有键盘的手机无法使用。快捷键只是把区域藏起来，真正保护照片的是密码。所有私密相册共用一个密码，访客可在 HTTPS 或 localhost 下解锁，刷新页面或手动上锁后需要重新输入。曾经公开发布的副本和 Git 历史中的原图仍可被访问。
 
 开发参考：[品牌设置](src/brand.ts) · [项目约定](AGENTS.md) · [设计说明](docs/design-review.md) · [浏览器测试](docs/browser-qa.md) · [图片与地图署名](docs/credits.md#中文)。

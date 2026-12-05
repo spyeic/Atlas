@@ -2,7 +2,7 @@
 
 English · [简体中文](README.zh-CN.md)
 
-Road Atlas is a personal road trip atlas. Follow a route on the map, open a stop to read the day's notes, or browse the trip's photographs. The interface supports Chinese and English. Place names keep their original spelling.
+Road Atlas is a personal road trip atlas. Follow a route on the map, open a stop to read the day's notes, or browse the trip's photographs. The index lists the newest trip first. Readers can list the oldest or longest first instead, and the browser remembers that choice. The interface supports Chinese and English. Place names keep their original spelling.
 
 ## Run and deploy
 
@@ -31,22 +31,18 @@ In the GeoJSON, photo paths are relative to `content/photos/`. Each photo has a 
 
 ### Private albums
 
-Prepare numbered WebP files in the Git-ignored `temp/` folder. Beside them, create `photos.json` listing every private photo in viewing order:
-
-```json
-[
-  { "src": "001.webp", "alt": "Two travelers at a sandstone overlook." }
-]
-```
+Copy the original photos (HEIC, JPEG, PNG, WebP, AVIF or TIFF) into a folder under the Git-ignored `temp/` folder, such as `temp/TRIP_ID/`. Every photo in the folder goes into the album in file-name order, and numbers in names are compared by value, so `IMG_2` comes before `IMG_10`. Rename files to change the order. Private photos need no alt text. The page names each one by its position, such as “Private photograph 3 of 6”.
 
 From the project root in Bash or Zsh, replace `TRIP_ID` with the trip's actual ID. Enter the shared album password when the first command waits for input.
 
 ```sh
 read -rs atlas_photo_password
-printf '%s' "$atlas_photo_password" | node scripts/encrypt-private-photos.mjs TRIP_ID temp/photos.json
+printf '%s' "$atlas_photo_password" | node scripts/encrypt-private-photos.mjs TRIP_ID temp/TRIP_ID
 unset atlas_photo_password
 ```
 
-The command creates or replaces `content/photos/<trip-id>/private/album.sealed`. Commit only the encrypted album. All private albums use the same password. On HTTPS or localhost, readers unlock photos in the current tab until they lock them again or reload. Previously published copies and files in Git history remain accessible.
+The command needs macOS with the Xcode Command Line Tools and `cwebp` (`brew install webp`). It turns each photo upright, scales it to 2560 pixels on the long edge, and saves it as WebP at quality 82 without location or camera metadata. Use `--max-edge` and `--quality` to change those settings. It then creates or replaces `content/photos/<trip-id>/private/album.sealed`. Commit only the encrypted album.
+
+On the site, a journey's private photos stay hidden until you press <kbd>⌘</kbd> <kbd>K</kbd> on macOS or <kbd>Ctrl</kbd> <kbd>K</kbd> on Windows on its page. The section appears with the cursor in the password field. Press the shortcut again, even while viewing a photo, to hide the section and lock the photos. Change the letter with `privateKey` in [brand settings](src/brand.ts), or set it to an empty string to always show the section. Phones without a keyboard cannot use it. The shortcut only hides the section; the password protects the photos. All private albums use the same password. On HTTPS or localhost, readers unlock photos in the current tab until they lock them again or reload. Previously published copies and files in Git history remain accessible.
 
 For contributors: [brand settings](src/brand.ts) · [project guidance](AGENTS.md) · [design notes](docs/design-review.md) · [browser testing](docs/browser-qa.md) · [Image and map credits](docs/credits.md).

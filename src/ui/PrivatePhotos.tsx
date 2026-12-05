@@ -1,6 +1,6 @@
 import { brand } from '../brand'
 import { t } from '../language'
-import { useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent, type Ref } from 'react'
 import type { Photo } from '../contract'
 import PhotoWall from './PhotoWall'
 
@@ -12,6 +12,8 @@ type Props = {
   lock: () => void
   /** Opens the lightbox at this photograph's position in `photos`. */
   onOpen: (index: number) => void
+  /** The section, which the journey page animates and scrolls to when the private word shows or hides it. */
+  ref?: Ref<HTMLElement>
 }
 
 /** No password typed, a password that does not open the collection, or a collection that could not be loaded. */
@@ -24,7 +26,7 @@ type Status = 'pending' | 'error' | 'shown' | 'locked'
  * and its button. Unlocked, it is a second photo wall with a way to lock it again beside the heading. No account
  * and no URL state: the trip, its day and stop, and the map are untouched either way.
  */
-export default function PrivatePhotos({ photos, unlocked, unlock, lock, onOpen }: Props) {
+export default function PrivatePhotos({ photos, unlocked, unlock, lock, onOpen, ref }: Props) {
   const [problem, setProblem] = useState<Problem | null>(null)
   const [pending, setPending] = useState(false)
   const [shown, setShown] = useState(false)
@@ -99,7 +101,7 @@ export default function PrivatePhotos({ photos, unlocked, unlock, lock, onOpen }
   }[status]
 
   return (
-    <section className="photos private" aria-labelledby="private-heading" data-state={unlocked ? 'unlocked' : 'locked'}>
+    <section ref={ref} className="photos private" aria-labelledby="private-heading" data-state={unlocked ? 'unlocked' : 'locked'}>
       <div className="private__head">
         <h2 className="section-heading" id="private-heading" ref={heading} tabIndex={-1}>
           <span>{t('Private photographs', '私密照片')}</span>

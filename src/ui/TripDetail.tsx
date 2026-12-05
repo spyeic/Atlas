@@ -1,4 +1,5 @@
-import { t } from '../language'
+import { brand } from '../brand'
+import { language, t } from '../language'
 import { usePrivatePhotos } from '../private-photos'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import type { Stop, Trip } from '../contract'
@@ -8,6 +9,7 @@ import Lightbox from './Lightbox'
 import { photoRatio } from './photo-layout'
 import PhotoWall from './PhotoWall'
 import PrivatePhotos from './PrivatePhotos'
+import { setPrivateShown, usePrivateShortcut, usePrivateShown } from './private-reveal'
 import { href, type Route } from './route'
 import TripBar from './TripBar'
 
@@ -31,8 +33,71 @@ export default function TripDetail({ trip, route, plate, plates, previous, next,
   const shared = trip.cover ? [trip.cover, ...gallery] : gallery
   // Private photographs join the end of the lightbox's sequence once unlocked, and leave it when locked again.
   const hidden = usePrivatePhotos(trip.id)
-  const lightboxPhotos = hidden.photos.length ? [...shared, ...hidden.photos] : shared
+  // Private photographs are sealed without alt text, so each is named by its place in the private set, in the current
+  // language. Its caption stays empty: the lightbox already shows the count and the Private stamp. Memoised like the
+  // gallery so the private wall does not re-measure on every hover.
+  const privatePhotos = useMemo(() => hidden.photos.map((photo, i, all) => photo.alt ? photo : {
+    ...photo,
+    alt: t(`Private photograph ${i + 1} of ${all.length}`, `私密照片，第 ${i + 1} 张，共 ${all.length} 张`),
+    caption: photo.caption ?? '',
+  }), [hidden.photos, language])
+  const lightboxPhotos = privatePhotos.length ? [...shared, ...privatePhotos] : shared
+
   const [lightbox, setLightbox] = useState<number | null>(null)
+
+  // The private section stays hidden until the brand's private shortcut (Ctrl or ⌘ with a letter) is pressed on a
+  // journey that has one. Pressed again, even from the lightbox, it puts the section away and locks the photographs,
+  // so they can be hidden in a moment.
+  const privateShown = usePrivateShown() || !brand.privateKey
+  const privateSection = useRef<HTMLElement>(null)
+  const arriving = useRef(false)
+  const leaving = useRef(false)
+  const hiding = useRef(false)
+  usePrivateShortcut(brand.privateKey, async () => {
+    if (leaving.current) return
+    // A modal lightbox would keep focus from reaching the section, and may be showing private photographs.
+    setLightbox(null)
+    if (!privateShown) {
+      arriving.current = true
+      setPrivateShown(true)
+      return
+    }
+    const section = privateSection.current
+    leaving.current = true
+    if (section && !prefersReducedMotion()) {
+      await section.animate([{ opacity: 1 }, { opacity: 0, translate: '0 -0.3rem' }],
+        { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {})
+    }
+    leaving.current = false
+    hiding.current = true
+    hidden.lock()
+    setPrivateShown(false)
+  }, hidden.hasPrivatePhotos)
+
+  // Shown by the shortcut: the section rises into place, scrolls into view clear of the sticky bars, and the cursor
+  // waits in the password field (or on the heading once unlocked). With reduced motion it is simply there.
+  // Put away: focus that was in the section, or on a private photograph's lightbox, falls to the journey title.
+  useEffect(() => {
+    if (!privateShown && hiding.current) {
+      hiding.current = false
+      if (!document.activeElement || document.activeElement === document.body) {
+        document.getElementById('trip-heading')?.focus({ preventScroll: true })
+      }
+    }
+    if (!privateShown || !arriving.current) return
+    arriving.current = false
+    const section = privateSection.current
+    if (!section) return
+    const calm = prefersReducedMotion()
+    if (!calm) {
+      section.animate([{ opacity: 0, translate: '0 0.75rem' }, { opacity: 1, translate: '0 0' }],
+        { duration: 320, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' })
+    }
+    const field = section.querySelector<HTMLElement>('#private-password')
+    const target = field ?? section.querySelector<HTMLElement>('#private-heading')
+    target?.focus({ preventScroll: true })
+    target?.scrollIntoView({ block: field ? 'nearest' : 'start', behavior: calm ? 'auto' : 'smooth' })
+  }, [privateShown])
   const { day, stopId } = route
   const stopsById = new Map(trip.stops.map((s) => [s.id, s]))
   const loose = trip.stops.filter((s) => !trip.days.some((d) => d.stopIds.includes(s.id)))
@@ -176,9 +241,10 @@ export default function TripDetail({ trip, route, plate, plates, previous, next,
         </section>
       )}
 
-      {hidden.hasPrivatePhotos && (
+      {hidden.hasPrivatePhotos && privateShown && (
         <PrivatePhotos
-          photos={hidden.photos}
+          ref={privateSection}
+          photos={privatePhotos}
           unlocked={hidden.unlocked}
           unlock={hidden.unlock}
           lock={hidden.lock}

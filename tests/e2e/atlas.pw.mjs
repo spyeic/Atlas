@@ -204,7 +204,9 @@ test('days that do not fit as chips get a compact switch listing every day', asy
 test('photographs keep their own shape in a two-column waterfall', async ({ page }) => {
   const ratio = (el) => { const box = el.getBoundingClientRect(); return box.width / box.height }
   await page.goto('./trip/sedona-monument-valley-loop')
-  await expect(page.locator('#private-password')).toBeVisible()
+  await expect(page.locator('#trip-heading')).toBeVisible()
+  // Sedona has private photographs, but their section stays hidden until the private word is typed.
+  await expect(page.locator('#private-password')).toHaveCount(0)
   const wall = page.locator('.photos__grid')
   await expect(wall.locator('figcaption')).toHaveCount(0)
   await wall.scrollIntoViewIfNeeded()

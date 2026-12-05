@@ -10,7 +10,8 @@ const tripId = 'sedona-monument-valley-loop'
 const password = 'paper lantern (test only)'
 const fixturePhotos = [
   { file: 'd1/bell-rock.webp', alt: 'Test stand-in: Bell Rock under a clear sky.', caption: 'Bell Rock (test)', width: 1920, height: 1440 },
-  { file: 'd2/monument-valley.webp', alt: 'Test stand-in: two shadows over Monument Valley.', caption: 'Monument Valley (test)', width: 1440, height: 1920 },
+  // Sealed like scripts/encrypt-private-photos.mjs does it: no alt text and no caption.
+  { file: 'd2/monument-valley.webp', width: 1440, height: 1920 },
 ]
 const fixtureUrl = '/__fixtures__/private-photos.sealed'
 
@@ -64,6 +65,14 @@ const trip = `./trip/${tripId}`
 const pageErrors = new WeakMap()
 const section = (page) => page.getByRole('region', { name: /Private photographs|私密照片/ })
 const unlocking = { timeout: 20_000 }
+// The private section stays hidden until Ctrl or ⌘ + K (brand.privateKey in src/brand.ts) is pressed on the journey
+// page. ControlOrMeta is ⌘ on macOS and Ctrl elsewhere, as a reader would press it.
+const privateShortcut = 'ControlOrMeta+k'
+async function showPrivate(page) {
+  await expect(page.locator('#trip-heading')).toBeVisible()
+  await page.keyboard.press(privateShortcut)
+  await expect(section(page)).toBeVisible()
+}
 
 test.beforeAll(async () => { sealed ??= await seal() })
 
@@ -90,9 +99,60 @@ test('journeys without a private collection show no password field', async ({ pa
   await expect(page.getByRole('heading', { name: 'Private photographs' })).toHaveCount(0)
 })
 
+test('Ctrl or ⌘ + K shows the section, and pressed again, even from the lightbox, puts it away and locks it', async ({ page }) => {
+  await page.goto(trip)
+  await expect(page.locator('#trip-heading')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Private photographs' })).toHaveCount(0)
+  await expect(page.locator('#private-password')).toHaveCount(0)
+
+  // The letter alone, another letter, or the chord with Shift or Alt/Option (AltGr is Ctrl+Alt) does nothing.
+  for (const keys of ['k', 'Shift+k', 'ControlOrMeta+j', 'ControlOrMeta+Shift+k', 'ControlOrMeta+Alt+k']) await page.keyboard.press(keys)
+  await expect(section(page)).toHaveCount(0)
+
+  // The shortcut shows the section and leaves the cursor in the empty password field, in view.
+  await page.keyboard.press(privateShortcut)
+  const region = section(page)
+  await expect(region).toBeVisible()
+  const input = region.getByLabel('Password', { exact: true })
+  await expect(input).toBeFocused()
+  await expect(input).toBeInViewport()
+  await expect(input).toHaveValue('')
+  // Without the modifier, the letter is only text in the field.
+  await page.keyboard.type('k')
+  await expect(input).toHaveValue('k')
+
+  await input.fill(password)
+  await input.press('Enter')
+  await expect(region.locator('.photos__grid img')).toHaveCount(2, unlocking)
+  const sources = await region.locator('.photos__grid img').evaluateAll((images) => images.map((image) => image.src))
+
+  // Either modifier works on any system. From a private photograph in the lightbox, the shortcut closes the lightbox,
+  // puts the section away, locks the photographs, and leaves focus on the journey title.
+  const opener = region.getByRole('button', { name: 'Enlarge photograph: Private photograph 2 of 2', exact: true })
+  await opener.focus()
+  await page.keyboard.press('Enter')
+  const dialog = page.locator('dialog.lightbox')
+  await expect(dialog).toBeVisible()
+  await page.keyboard.press('Control+k')
+  await expect(dialog).toBeHidden()
+  await expect(section(page)).toHaveCount(0)
+  await expect(page.locator('#trip-heading')).toBeFocused()
+  const stillReadable = await page.evaluate((list) => Promise.all(list.map((src) => fetch(src).then(() => true, () => false))), sources)
+  expect(stillReadable).toEqual([false, false])
+
+  // Shown again, it asks for the password; from inside the field the shortcut puts it away again.
+  await page.keyboard.press('Meta+k')
+  await expect(section(page).getByLabel('Password', { exact: true })).toBeFocused()
+  await expect(section(page).locator('img')).toHaveCount(0)
+  await page.keyboard.press(privateShortcut)
+  await expect(section(page)).toHaveCount(0)
+  await expect(page.locator('#trip-heading')).toBeFocused()
+})
+
 test('a collection request failure shows a load error and the same password can be retried', async ({ page }) => {
   await page.route(`**${fixtureUrl}`, route => route.abort(), { times: 1 })
   await page.goto(trip)
+  await showPrivate(page)
   const region = section(page)
   const input = region.getByLabel('Password', { exact: true })
   await input.fill(password)
@@ -107,6 +167,7 @@ test('a collection request failure shows a load error and the same password can 
 test('a wrong password is refused, the right one shows the photographs, and they lock again', async ({ page }) => {
   await page.goto(trip)
   const url = page.url()
+  await showPrivate(page)
   const region = section(page)
   await expect(region.getByRole('heading', { name: 'Private photographs' })).toBeVisible()
   // The public wall shows all five authored photographs.
@@ -162,13 +223,16 @@ test('a wrong password is refused, the right one shows the photographs, and they
 
   // In the lightbox the private photographs follow the public ones and are marked as private.
   // Opened from the keyboard, so every engine has a focused opener to return to (WebKit does not focus clicked buttons).
-  const opener = wall.getByRole('button', { name: /two shadows over Monument Valley/ })
+  // A photograph sealed without alt text is named by its place in the private set, and shows no caption text.
+  const opener = wall.getByRole('button', { name: 'Enlarge photograph: Private photograph 2 of 2', exact: true })
   await opener.focus()
   await page.keyboard.press('Enter')
   const dialog = page.locator('dialog.lightbox')
   await expect(dialog).toBeVisible()
   await expect(dialog.locator('.lightbox__caption')).toContainText('7 / 7')
   await expect(dialog.locator('.stamp')).toHaveText('Private')
+  await expect(dialog.getByRole('img', { name: 'Private photograph 2 of 2', exact: true })).toBeVisible()
+  await expect(dialog.locator('.lightbox__text')).toHaveText('')
   await page.keyboard.press('ArrowLeft')
   await expect(dialog.locator('.lightbox__caption')).toContainText('6 / 7')
   await page.keyboard.press('ArrowLeft')
@@ -202,6 +266,7 @@ test('Chinese labels, and a language change keeps the form and its error', async
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto(trip)
   const url = page.url()
+  await showPrivate(page)
   const region = section(page)
   await expect(region.getByRole('heading', { name: '私密照片' })).toBeVisible()
   const input = page.getByLabel('密码', { exact: true })
@@ -232,6 +297,8 @@ test('Chinese labels, and a language change keeps the form and its error', async
   await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: '中文', exact: true }).click()
   await expect(section(page).getByRole('button', { name: '重新上锁' })).toBeVisible()
   await expect(section(page).locator('.photos__grid img')).toHaveCount(2)
+  // The name given to a photograph without alt text follows the language.
+  await expect(section(page).getByRole('img', { name: '私密照片，第 2 张，共 2 张', exact: true })).toBeVisible()
   await expect(page).toHaveURL(url)
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
@@ -275,8 +342,20 @@ test('the language leaf slides to the chosen language, and is simply there with 
 })
 
 test('the private section reveals without motion when motion is reduced', async ({ page }) => {
+  // Record the animations the private shortcut runs on the section: its rise when shown and its fade when put away.
+  await page.addInitScript(() => {
+    const animate = Element.prototype.animate
+    globalThis.__privateMotion = []
+    Element.prototype.animate = function (keyframes, options) {
+      if (this.classList.contains('private')) globalThis.__privateMotion.push(options?.duration)
+      return animate.call(this, keyframes, options)
+    }
+  })
+  const motion = () => page.evaluate(() => globalThis.__privateMotion)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto(trip)
+  await showPrivate(page)
+  expect(await motion()).toEqual([])
   const input = page.getByLabel('Password', { exact: true })
   await input.fill('wrong')
   await input.press('Enter')
@@ -290,12 +369,19 @@ test('the private section reveals without motion when motion is reduced', async 
   expect(await open.evaluate((el) => getComputedStyle(el).animationName)).toBe('none')
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   expect(await open.evaluate((el) => getComputedStyle(el).animationName)).toBe('unfold')
+
+  // When motion is welcome, the section fades as it is put away and rises when it comes back.
+  await page.keyboard.press(privateShortcut)
+  await expect(section(page)).toHaveCount(0)
+  await page.keyboard.press(privateShortcut)
+  await expect(section(page)).toBeVisible()
+  expect(await motion()).toEqual([200, 320])
 })
 
 for (const state of ['locked', 'unlocked']) {
   test(`axe WCAG 2.2 A/AA with the private photographs ${state}`, async ({ page }, info) => {
     await page.goto(trip)
-    await expect(page.getByRole('heading', { name: 'Private photographs' })).toBeVisible()
+    await showPrivate(page)
     if (state === 'unlocked') {
       await page.getByLabel('Password', { exact: true }).fill(password)
       await page.getByRole('button', { name: 'Unlock photographs' }).click()

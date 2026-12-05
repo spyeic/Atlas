@@ -2,7 +2,8 @@ import { useSyncExternalStore } from 'react'
 import type { Photo } from './contract'
 import { collections } from './private-photo-collections'
 
-type EncryptedPhoto = Omit<Photo, 'src'> & { mime: string; base64: string }
+/** Sealed photographs may have no alt text; the trip page names those by their place in the private set. */
+type EncryptedPhoto = Omit<Photo, 'src' | 'alt'> & { alt?: string; mime: string; base64: string }
 class PhotoAuthenticationError extends Error {}
 
 const emptyPhotos: Photo[] = []
@@ -64,11 +65,11 @@ async function unlock(password: string): Promise<boolean> {
     if (version !== lockVersion) return false
     if (unlockedPhotos) return true
 
-    photos = new Map(decrypted.map(collection => [collection.tripId, collection.photos.map(({ mime, base64, ...photo }) => {
+    photos = new Map(decrypted.map(collection => [collection.tripId, collection.photos.map(({ mime, base64, alt = '', ...photo }) => {
       const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0))
       const src = URL.createObjectURL(new Blob([bytes], { type: mime }))
       created.push(src)
-      return { ...photo, src }
+      return { ...photo, alt, src }
     })]))
   } catch (error) {
     for (const url of created) URL.revokeObjectURL(url)

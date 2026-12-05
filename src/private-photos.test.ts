@@ -25,6 +25,8 @@ beforeAll(async () => {
   )
   const plaintext = text.encode(JSON.stringify([
     { base64: btoa('test photo bytes'), mime: 'image/webp', alt: 'Road', width: 1440, height: 1920 },
+    // Albums sealed by scripts/encrypt-private-photos.mjs carry no alt text.
+    { base64: btoa('second photo bytes'), mime: 'image/webp', width: 1920, height: 1440 },
   ]))
   const ciphertext = await crypto.subtle.encrypt(
     { name: 'AES-GCM', iv, additionalData: text.encode(tripId) }, key, plaintext,
@@ -61,8 +63,10 @@ describe('usePrivatePhotos', () => {
     serveCollection()
     expect(await photos().unlock(password)).toBe(true)
     expect(usePrivatePhotos('oregon-coast-loop')).toMatchObject({ unlocked: true, photos: [] })
-    const [photo] = photos().photos
+    const [photo, unnamed] = photos().photos
     expect(photo).toMatchObject({ alt: 'Road', width: 1440, height: 1920 })
+    expect(unnamed).toMatchObject({ alt: '', width: 1920, height: 1440 })
+    expect(unnamed.caption).toBeUndefined()
     expect(await (await fetch(photo.src)).text()).toBe('test photo bytes')
     usePrivatePhotos('oregon-coast-loop').lock()
     expect(photos()).toMatchObject({ unlocked: false, photos: [] })

@@ -74,6 +74,14 @@ async function evidence(target, info, name) {
 }
 const unlocking = { timeout: 20_000 }
 const section = (page) => page.getByRole('region', { name: /Private photographs|私密照片/ })
+// The private section stays hidden until Ctrl or ⌘ + K (brand.privateKey in src/brand.ts) is pressed on the journey
+// page. ControlOrMeta is ⌘ on macOS and Ctrl elsewhere, as a reader would press it.
+const privateShortcut = 'ControlOrMeta+k'
+async function showPrivate(page) {
+  await expect(page.locator('#trip-heading')).toBeVisible()
+  await page.keyboard.press(privateShortcut)
+  await expect(section(page)).toBeVisible()
+}
 
 test.beforeAll(async () => { sealed ??= await seal() })
 
@@ -95,6 +103,7 @@ test.afterEach(async ({ page }, info) => {
 
 async function unlock(page) {
   await page.goto(`./trip/${tripId}`)
+  await showPrivate(page)
   const input = section(page).getByLabel(/^(Password|密码)$/)
   await input.fill(password)
   await input.press('Enter')
@@ -326,6 +335,7 @@ for (const [language, words] of [['en', ['Private photographs', 'Password', 'Unl
     for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }, { width: 320, height: 568 }]) {
       await page.setViewportSize(viewport)
       await page.goto(`./trip/${tripId}`)
+      await showPrivate(page)
       const region = section(page)
       // At the bottom of the screen, so the sticky map and journey bar on phones do not cover it in the evidence.
       await region.evaluate((el) => el.scrollIntoView({ block: 'end' }))
@@ -402,6 +412,8 @@ test.describe('on a touch phone', () => {
 
   test('taps unlock, step and close without moving a control', async ({ page }, info) => {
     await page.goto(`./trip/${tripId}`)
+    // A phone with a paired keyboard; without one the private section stays hidden.
+    await showPrivate(page)
     const region = section(page)
     await region.evaluate((el) => el.scrollIntoView({ block: 'center' }))
     // Coarse pointers get the larger field and button, and the row still holds together.

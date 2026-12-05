@@ -28,7 +28,9 @@ test('keeps an English choice saved under the former Milemark key', async ({page
   const languages = page.getByRole('group', {name:'Language'})
   await expect(languages.getByRole('button', {name:'EN', exact:true})).toHaveAttribute('aria-pressed', 'true')
   await languages.getByRole('button', {name:'中文', exact:true}).click()
-  expect(await page.evaluate(() => [localStorage.getItem('atlas.language'), localStorage.getItem('milemark.language')])).toEqual(['zh-CN', null])
+  // The switch may wait for a view transition, so check storage once the page has changed language.
+  await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
+  await expect.poll(() => page.evaluate(() => [localStorage.getItem('atlas.language'), localStorage.getItem('milemark.language')])).toEqual(['zh-CN', null])
   await page.reload()
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
 })

@@ -49,6 +49,12 @@ export default function TripDetail({ trip, route, plate, plates, previous, next,
   // journey that has one. Pressed again, even from the lightbox, it puts the section away and locks the photographs,
   // so they can be hidden in a moment.
   const privateShown = usePrivateShown() || !brand.privateKey
+  useEffect(() => {
+    if (hidden.hasPrivatePhotos && new URLSearchParams(window.location.search).has('pwd')) {
+      setPrivateShown(true)
+    }
+  }, [hidden.hasPrivatePhotos])
+
   const privateSection = useRef<HTMLElement>(null)
   const arriving = useRef(false)
   const leaving = useRef(false)

@@ -43,6 +43,6 @@ unset atlas_photo_password
 
 命令需要 macOS、Xcode Command Line Tools 和 `cwebp`（`brew install webp`）。它会把每张照片转正，缩放到长边 2560 像素，保存为质量 82 的 WebP，并去掉位置和相机信息。可以用 `--max-edge` 和 `--quality` 调整这两个设置。最后创建或替换 `content/photos/<trip-id>/private/album.sealed`。只提交这个加密相册。
 
-网站上，行程的私密照片默认隐藏。在行程页面上按 <kbd>⌘</kbd> <kbd>K</kbd>（macOS）或 <kbd>Ctrl</kbd> <kbd>K</kbd>（Windows），私密区域就会出现，光标直接落在密码框里。再按一次就会隐藏并重新上锁，正在大图里看照片时也可以。可以在[品牌设置](src/brand.ts)的 `privateKey` 里换一个字母，设为空字符串则始终显示。没有键盘的手机无法使用。快捷键只是把区域藏起来，真正保护照片的是密码。所有私密相册共用一个密码，访客可在 HTTPS 或 localhost 下解锁，刷新页面或手动上锁后需要重新输入。曾经公开发布的副本和 Git 历史中的原图仍可被访问。
+网站上，行程的私密照片默认隐藏。在行程页面上按 <kbd>⌘</kbd> <kbd>K</kbd>（macOS）或 <kbd>Ctrl</kbd> <kbd>K</kbd>（Windows），私密区域就会出现，光标直接落在密码框里。再按一次就会隐藏并重新上锁，正在大图里看照片时也可以。可以在[品牌设置](src/brand.ts)的 `privateKey` 里换一个字母，设为空字符串则始终显示。手机也可以通过链接直接打开相册：在行程地址末尾加上 `?pwd=经过URL编码的密码`。页面读取后会从地址栏移除密码。拿到原始链接的人就拥有共享密码，托管服务的访问日志也可能记录首次请求。快捷键只是把区域藏起来，真正保护照片的是密码。所有私密相册共用一个密码，访客可在 HTTPS 或 localhost 下解锁，刷新页面或手动上锁后需要重新输入。曾经公开发布的副本和 Git 历史中的原图仍可被访问。
 
 开发参考：[品牌设置](src/brand.ts) · [项目约定](AGENTS.md) · [设计说明](docs/design-review.md) · [浏览器测试](docs/browser-qa.md) · [图片与地图署名](docs/credits.md#中文)。

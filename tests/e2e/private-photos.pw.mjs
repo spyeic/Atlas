@@ -92,6 +92,29 @@ test.afterEach(async ({ page }, info) => {
   expect(errors).toEqual([])
 })
 
+test('a password link opens the album once and preserves the selected day', async ({ page }) => {
+  await page.goto(`${trip}/day/1?tag=shared&${new URLSearchParams({ pwd: password })}#photos`)
+  const region = section(page)
+  await expect(region.locator('.photos__grid img')).toHaveCount(2, unlocking)
+  await expect(page).toHaveURL(/\/day\/1\?tag=shared#photos$/)
+  await region.getByRole('button', { name: 'Lock again' }).click()
+  await expect(region.locator('img')).toHaveCount(0)
+  await page.reload()
+  await expect(page.locator('#trip-heading')).toBeVisible()
+  await expect(section(page)).toHaveCount(0)
+})
+
+test('a wrong password link allows a manual retry', async ({ page }) => {
+  await page.goto(`${trip}?pwd=wrong`)
+  const input = section(page).getByLabel('Password', { exact: true })
+  await expect(input).toHaveAccessibleDescription('Incorrect password.', unlocking)
+  await expect(input).toHaveValue('')
+  await expect(section(page).locator('img')).toHaveCount(0)
+  await input.fill(password)
+  await input.press('Enter')
+  await expect(section(page).locator('.photos__grid img')).toHaveCount(2, unlocking)
+})
+
 test('journeys without a private collection show no password field', async ({ page }) => {
   await page.goto('./trip/oregon-coast-loop')
   await expect(page.getByRole('heading', { name: 'Oregon Coast Loop', exact: true })).toBeVisible()

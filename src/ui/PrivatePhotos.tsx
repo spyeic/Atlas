@@ -1,6 +1,6 @@
 import { brand } from '../brand'
 import { t } from '../language'
-import { useRef, useState, type FormEvent, type Ref } from 'react'
+import { useEffect, useEffectEvent, useRef, useState, type Ref } from 'react'
 import type { Photo } from '../contract'
 import PhotoWall from './PhotoWall'
 
@@ -34,11 +34,8 @@ export default function PrivatePhotos({ photos, unlocked, unlock, lock, onOpen, 
   const heading = useRef<HTMLHeadingElement>(null)
   const field = useRef<HTMLInputElement>(null)
 
-  const submit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const open = async (password: string) => {
     if (pending) return
-    const input = field.current
-    const password = input?.value ?? ''
     if (!password) {
       fail('empty')
       return
@@ -75,6 +72,16 @@ export default function PrivatePhotos({ photos, unlocked, unlock, lock, onOpen, 
     }
     if (kind !== 'empty') input?.select()
   }
+
+  const openFromLink = useEffectEvent(open)
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    const password = url.searchParams.get('pwd')
+    if (password === null) return
+    url.searchParams.delete('pwd')
+    window.history.replaceState(window.history.state, '', url)
+    void openFromLink(password)
+  }, [])
 
   const relock = () => {
     lock()
@@ -120,7 +127,10 @@ export default function PrivatePhotos({ photos, unlocked, unlock, lock, onOpen, 
       {unlocked ? (
         count > 0 && <div className="private__open"><PhotoWall photos={photos} onOpen={onOpen} /></div>
       ) : (
-        <form className="private__form" aria-labelledby="private-heading" noValidate onSubmit={submit} aria-busy={pending || undefined}>
+        <form className="private__form" aria-labelledby="private-heading" noValidate onSubmit={event => {
+          event.preventDefault()
+          void open(field.current?.value ?? '')
+        }} aria-busy={pending || undefined}>
           {/* Password managers file a password under a username; the shared password has one for the whole atlas. */}
           <input type="text" name="username" autoComplete="username" value={brand.name} readOnly hidden />
           <div className="private__row">

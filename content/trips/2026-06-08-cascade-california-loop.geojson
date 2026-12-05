@@ -10,6 +10,48 @@
     "startDate": "2026-06-08",
     "endDate": "2026-06-13",
     "distanceKm": 2654,
+    "photos": [
+      {
+        "src": "cascade-california-loop/d4/redding.webp",
+        "alt": "People walking across the glass deck of the Sundial Bridge toward its white pylon above the Sacramento River.",
+        "caption": "Redding"
+      },
+      {
+        "src": "cascade-california-loop/d4/weed.webp",
+        "alt": "Snow-capped Mount Shasta rising beyond a meadow dotted with junipers under a clear blue sky.",
+        "caption": "Weed"
+      },
+      {
+        "src": "cascade-california-loop/d5/crater-lake.webp",
+        "alt": "Deep blue Crater Lake and the far caldera rim, seen between dark fir trees on a pumice slope.",
+        "caption": "Crater Lake National Park"
+      },
+      {
+        "src": "cascade-california-loop/all/001.webp",
+        "alt": "The forested cinder cone of Wizard Island beside the still blue water of Crater Lake, below the caldera walls.",
+        "caption": "Crater Lake National Park"
+      },
+      {
+        "src": "cascade-california-loop/all/002.webp",
+        "alt": "Wizard Island rising from the middle of Crater Lake, with the far rim mirrored in the calm water.",
+        "caption": "Crater Lake National Park"
+      },
+      {
+        "src": "cascade-california-loop/d5/smith-rock.webp",
+        "alt": "A paved path leading to a stone overlook beneath the jagged cliffs of Smith Rock, with the Crooked River winding through the canyon.",
+        "caption": "Smith Rock"
+      },
+      {
+        "src": "cascade-california-loop/d6/multnomah-falls.webp",
+        "alt": "Multnomah Falls dropping down a sheer cliff past the arched Benson Bridge, framed by sunlit leaves.",
+        "caption": "Multnomah Falls"
+      },
+      {
+        "src": "cascade-california-loop/all/003.webp",
+        "alt": "The Columbia River curving between forested slopes under a clear sky, with a barge on the water.",
+        "caption": "Columbia River Gorge"
+      }
+    ],
     "stops": [
       {
         "id": "seattle-start",
@@ -58,7 +100,12 @@
         "coordinates": [
           -122.396115,
           40.585266
-        ]
+        ],
+        "photo": {
+          "src": "cascade-california-loop/d4/redding.webp",
+          "alt": "People walking across the glass deck of the Sundial Bridge toward its white pylon above the Sacramento River.",
+          "caption": "Redding"
+        }
       },
       {
         "id": "weed",
@@ -66,7 +113,12 @@
         "coordinates": [
           -122.388058,
           41.422894
-        ]
+        ],
+        "photo": {
+          "src": "cascade-california-loop/d4/weed.webp",
+          "alt": "Snow-capped Mount Shasta rising beyond a meadow dotted with junipers under a clear blue sky.",
+          "caption": "Weed"
+        }
       },
       {
         "id": "klamath-falls",
@@ -82,7 +134,12 @@
         "coordinates": [
           -122.149111,
           42.910266
-        ]
+        ],
+        "photo": {
+          "src": "cascade-california-loop/d5/crater-lake.webp",
+          "alt": "Deep blue Crater Lake and the far caldera rim, seen between dark fir trees on a pumice slope.",
+          "caption": "Crater Lake National Park"
+        }
       },
       {
         "id": "bend",
@@ -98,7 +155,12 @@
         "coordinates": [
           -121.136284,
           44.366602
-        ]
+        ],
+        "photo": {
+          "src": "cascade-california-loop/d5/smith-rock.webp",
+          "alt": "A paved path leading to a stone overlook beneath the jagged cliffs of Smith Rock, with the Crooked River winding through the canyon.",
+          "caption": "Smith Rock"
+        }
       },
       {
         "id": "hood-river",
@@ -114,7 +176,12 @@
         "coordinates": [
           -122.11853,
           45.579083
-        ]
+        ],
+        "photo": {
+          "src": "cascade-california-loop/d6/multnomah-falls.webp",
+          "alt": "Multnomah Falls dropping down a sheer cliff past the arched Benson Bridge, framed by sunlit leaves.",
+          "caption": "Multnomah Falls"
+        }
       },
       {
         "id": "portland",
